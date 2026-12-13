@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCR Mahjong Score Sheet</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    margin:10px;
+    background:#f5f5f5;
+}
+
+h2{
+    text-align:center;
+    margin-bottom:10px;
+}
+
+.controls{
+    text-align:center;
+    margin-bottom:10px;
+}
+
+button{
+    padding:10px 20px;
+    font-size:16px;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+.clear-btn{
+    background:#cc3333;
+    color:white;
+}
+
+table{
+    border-collapse:collapse;
+    width:100%;
+    background:white;
+}
+
+th, td{
+    border:1px solid #999;
+    padding:4px;
+    text-align:center;
+}
+
+th{
+    position:sticky;
+    top:0;
+    background:#dde8ff;
+    z-index:2;
+}
+
+.summary{
+    background:#ffffcc;
+    font-weight:bold;
+}
+
+.fixed{
+    background:#f0f0f0;
+}
+
+input[type=number]{
+    width:65px;
+}
+
+select{
+    width:110px;
+}
+
+.positive{
+    color:green;
+    font-weight:bold;
+}
+
+.negative{
+    color:red;
+    font-weight:bold;
+}
+.player-names{
+    display:flex;
+    justify-content:center;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-bottom:10px;
+}
+
+.player-names label{
+    font-weight:bold;
+}
+
+.player-names input{
+    width:120px;
+    padding:6px;
+    font-size:14px;
+}
+.winner-row{
+    background:#e6f2ff !important;
+}
+
+</style>
+</head>
+
+<body>
+
+<h2>Chinese Official Mahjong (MCR) Score Sheet</h2>
+
+<div class="player-names">
+    <label>P1:
+        <input type="text"
+               id="name1"
+               value="Player 1"
+               oninput="updateNames(); saveGame();">
+    </label>
+
+    <label>P2:
+        <input type="text"
+               id="name2"
+               value="Player 2"
+               oninput="updateNames(); saveGame();">
+    </label>
+
+    <label>P3:
+        <input type="text"
+               id="name3"
+               value="Player 3"
+               oninput="updateNames(); saveGame();">
+    </label>
+
+    <label>P4:
+        <input type="text"
+               id="name4"
+               value="Player 4"
+               oninput="updateNames(); saveGame();">
+    </label>
+</div>
+
+<div class="controls">
+    <button class="clear-btn" onclick="newGame()">
+        New Game
+    </button>
+</div>
+
+<table id="scoreTable">
+<thead>
+<tr>
+<th>Hand</th>
+<th>Round</th>
+<th>Dealer</th>
+<th>Mahjong Player</th>
+<th>Tile From</th>
+<th>Hand Score</th>
+<th>Flowers/Seasons</th>
+<th id="headerP1">Player 1</th>
+<th id="headerP2">Player 2</th>
+<th id="headerP3">Player 3</th>
+<th id="headerP4">Player 4</th>
+</tr>
+</thead>
+<tbody id="tableBody">
+</tbody>
+
+<tfoot>
+<tr class="summary">
+<td colspan="7">Summary</td>
+<td id="sum1">0</td>
+<td id="sum2">0</td>
+<td id="sum3">0</td>
+<td id="sum4">0</td>
+</tr>
+</tfoot>
+</table>
+
+<script>
+
+const rounds = [
+' East','East','East','East',
+'South','South','South','South',
+'West','West','West','West',
+'North','North','North','North'
+];
+
+const dealers = [
+'Player 1','Player 2','Player 3','Player 4',
+'Player 1','Player 2','Player 3','Player 4',
+'Player 1','Player 2','Player 3','Player 4',
+'Player 1','Player 2','Player 3','Player 4'
+];
+
+function getPlayerNames() {
+    return [
+        document.getElementById('name1').value || 'Player 1',
+        document.getElementById('name2').value || 'Player 2',
+        document.getElementById('name3').value || 'Player 3',
+        document.getElementById('name4').value || 'Player 4'
+    ];
+}
+
+function updateNames() {
+
+    const names = getPlayerNames();
+
+    document.getElementById("headerP1").textContent = names[0];
+    document.getElementById("headerP2").textContent = names[1];
+    document.getElementById("headerP3").textContent = names[2];
+    document.getElementById("headerP4").textContent = names[3];
+
+    // Update dealer column
+
+    document.querySelectorAll(".dealer-cell")
+        .forEach(cell => {
+
+            const dealer = cell.dataset.dealer;
+
+            const index =
+                parseInt(dealer.replace("Player ","")) - 1;
+
+            cell.textContent = names[index];
+        });
+
+    // Update dropdowns
+
+    const rows =
+        document.querySelectorAll("#tableBody tr");
+
+    rows.forEach(row => {
+
+        row.classList.remove("winner-row");
+
+        const winnerSelect =
+            row.cells[3].querySelector("select");
+
+        const tileSelect =
+            row.cells[4].querySelector("select");
+
+        const currentWinner =
+            winnerSelect.value;
+
+        const currentTile =
+            tileSelect.value;
+
+        winnerSelect.innerHTML =
+            '<option value=""></option>' +
+            names.map((name, idx) =>
+                `<option value="Player ${idx+1}">${name}</option>`
+            ).join('');
+
+        tileSelect.innerHTML =
+            '<option value=""></option>' +
+            '<option value="Self Draw">Self Draw</option>' +
+            names.map((name, idx) =>
+                `<option value="Player ${idx+1}">${name}</option>`
+            ).join('');
+
+        winnerSelect.value = currentWinner;
+        tileSelect.value = currentTile;
+    });
+
+}
+const players = [
+'',
+'Player 1',
+'Player 2',
+'Player 3',
+'Player 4'
+];
+
+const tileFrom = [
+'',
+'Self Draw',
+'Player 1',
+'Player 2',
+'Player 3',
+'Player 4'
+];
+
+function buildTable(){
+
+    const tbody = document.getElementById("tableBody");
+
+    for(let i=0;i<16;i++){
+
+        let row=document.createElement("tr");
+
+        row.innerHTML=`
+            <td class="fixed">${i+1}</td>
+            <td class="fixed">${rounds[i]}</td>
+            <td class="fixed dealer-cell"
+                data-dealer="${dealers[i]}">
+                ${dealers[i]}
+            </td>
+            <td>
+                <select onchange="calculate()">
+                    ${players.map(p=>`<option>${p}</option>`).join("")}
+                </select>
+            </td>
+
+            <td>
+                <select onchange="calculate()">
+                    ${tileFrom.map(p=>`<option>${p}</option>`).join("")}
+                </select>
+            </td>
+
+            <td>
+                <input type="number" min="0" onchange="calculate()" />
+            </td>
+
+            <td>
+                <input type="number" min="0" onchange="calculate()" />
+            </td>
+
+            <td class="p1">0</td>
+            <td class="p2">0</td>
+            <td class="p3">0</td>
+            <td class="p4">0</td>
+        `;
+
+        tbody.appendChild(row);
+    }
+}
+
+function saveGame() {
+
+    const gameData = {
+
+        names: [
+            document.getElementById('name1').value,
+            document.getElementById('name2').value,
+            document.getElementById('name3').value,
+            document.getElementById('name4').value
+        ],
+
+        rows: []
+    };
+
+    const rows =
+        document.querySelectorAll("#tableBody tr");
+
+    rows.forEach(row => {
+
+        gameData.rows.push({
+
+            winner:
+                row.cells[3]
+                   .querySelector("select").value,
+
+            tileFrom:
+                row.cells[4]
+                   .querySelector("select").value,
+
+            handScore:
+                row.cells[5]
+                   .querySelector("input").value,
+
+            flowers:
+                row.cells[6]
+                   .querySelector("input").value
+        });
+    });
+
+    localStorage.setItem(
+        "mcrScoreSheet",
+        JSON.stringify(gameData)
+    );
+}
+
+function loadGame() {
+
+    const saved =
+        localStorage.getItem("mcrScoreSheet");
+
+    if(!saved){
+        return;
+    }
+
+    let gameData;
+
+    try{
+        gameData = JSON.parse(saved);
+    }
+    catch{
+        return;
+    }
+
+    if(gameData.names){
+
+        document.getElementById("name1").value =
+            gameData.names[0] || "Player 1";
+
+        document.getElementById("name2").value =
+            gameData.names[1] || "Player 2";
+
+        document.getElementById("name3").value =
+            gameData.names[2] || "Player 3";
+
+        document.getElementById("name4").value =
+            gameData.names[3] || "Player 4";
+    }
+
+    updateNames();
+
+    const rows =
+        document.querySelectorAll("#tableBody tr");
+
+    (gameData.rows || []).forEach((savedRow, index) => {
+
+        if(!rows[index]) return;
+
+        rows[index].cells[3]
+            .querySelector("select").value =
+                savedRow.winner || "";
+
+        rows[index].cells[4]
+            .querySelector("select").value =
+                savedRow.tileFrom || "";
+
+        rows[index].cells[5]
+            .querySelector("input").value =
+                savedRow.handScore || "";
+
+        rows[index].cells[6]
+            .querySelector("input").value =
+                savedRow.flowers || "";
+    });
+
+    calculate();
+}
+
+function calculate() {
+
+    let totals = [0,0,0,0];
+
+    const rows = document.querySelectorAll("#tableBody tr");
+
+    rows.forEach(row => {
+
+        row.classList.remove("winner-row");
+
+        const winner =
+            row.cells[3].querySelector("select").value;
+
+        const source =
+            row.cells[4].querySelector("select").value;
+
+        const handScore =
+            parseInt(row.cells[5].querySelector("input").value) || 0;
+
+        const flowers =
+            parseInt(row.cells[6].querySelector("input").value) || 0;
+
+        let scores = [0,0,0,0];
+
+        if (winner) {
+
+            row.classList.add("winner-row");
+
+            const winnerIndex =
+                parseInt(winner.replace("Player ","")) - 1;
+
+            if (handScore < 8) {
+
+                for(let i=0;i<4;i++) {
+
+                    if(i === winnerIndex) {
+                        scores[i] = -30;
+                    }
+                    else {
+                        scores[i] = 10;
+                    }
+                }
+            }
+            else {
+
+                const settlement =
+                    handScore + flowers;
+
+                if (source === "Self Draw") {
+
+                    for(let i=0;i<4;i++) {
+
+                        if(i === winnerIndex) {
+                            scores[i] = settlement * 3;
+                        }
+                        else {
+                            scores[i] = -settlement;
+                        }
+                    }
+                }
+                else {
+
+                    const sourceIndex =
+                        parseInt(source.replace("Player ","")) - 1;
+
+                    for(let i=0;i<4;i++) {
+
+                        if(i === winnerIndex) {
+                            scores[i] = 0;
+                        }
+                        else if(i === sourceIndex) {
+                            scores[i] = -settlement;
+                        }
+                        else {
+                            scores[i] = -8;
+                        }
+                    }
+
+                    scores[winnerIndex] =
+                        -(scores[0] + scores[1] + scores[2] + scores[3]);
+                }
+            }
+        }
+
+        for(let i=0;i<4;i++) {
+
+            const cell = row.cells[7+i];
+
+            cell.textContent = scores[i];
+
+            cell.className = "";
+
+            if(scores[i] > 0) {
+                cell.classList.add("positive");
+            }
+
+            if(scores[i] < 0) {
+                cell.classList.add("negative");
+            }
+
+            totals[i] += scores[i];
+        }
+    });
+
+    document.getElementById("sum1").textContent = totals[0];
+    document.getElementById("sum2").textContent = totals[1];
+    document.getElementById("sum3").textContent = totals[2];
+    document.getElementById("sum4").textContent = totals[3];
+
+    saveGame();
+}
+
+function newGame(){
+
+    if(!confirm("Start a new game? All 16 hands and totals will be lost!")){
+        return;
+    }
+
+    const rows=document.querySelectorAll("#tableBody tr");
+
+    rows.forEach(row=>{
+
+        row.cells[3]
+            .querySelector("select").selectedIndex=0;
+
+        row.cells[4]
+            .querySelector("select").selectedIndex=0;
+
+        row.cells[5]
+            .querySelector("input").value="";
+
+        row.cells[6]
+            .querySelector("input").value="";
+
+        for(let i=7;i<=10;i++){
+            row.cells[i].textContent="0";
+            row.cells[i].className="";
+        }
+    });
+
+    document.getElementById("sum1").textContent="0";
+    document.getElementById("sum2").textContent="0";
+    document.getElementById("sum3").textContent="0";
+    document.getElementById("sum4").textContent="0";
+
+    saveGame();
+}
+
+window.addEventListener("beforeunload", function (e) {
+
+    e.preventDefault();
+
+    e.returnValue =
+        "Any unsaved game data will be lost.";
+
+});
+
+buildTable();
+loadGame();
+calculate();
+updateNames();
+
+</script>
+
+</body>
+</html>
