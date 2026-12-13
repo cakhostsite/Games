@@ -109,6 +109,7 @@ select{
 <h2>Chinese Official Mahjong (MCR) Score Sheet</h2>
 
 <div class="player-names">
+
     <label>P1:
         <input type="text"
                id="name1"
@@ -136,12 +137,11 @@ select{
                value="Player 4"
                oninput="updateNames(); saveGame();">
     </label>
-</div>
 
-<div class="controls">
     <button class="clear-btn" onclick="newGame()">
         New Game
     </button>
+
 </div>
 
 <table id="scoreTable">
