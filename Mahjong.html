@@ -142,7 +142,9 @@ select{
     <button class="clear-btn" onclick="newGame()">
         New Game
     </button>
-
+    <button onclick="testLoad()">
+        Test Storage
+    </button>
 </div>
 
 <table id="scoreTable">
@@ -587,6 +589,13 @@ window.addEventListener("beforeunload", function (e) {
 
 });
 
+function testLoad() {
+
+    alert(
+        localStorage.getItem("mcrScoreSheet")
+    );
+}
+    
 buildTable();
 loadGame();
 calculate();
