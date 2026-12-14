@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Running Score Sheet</title>
+
+<style>
+
+body{
+    font-family:Arial,Helvetica,sans-serif;
+    margin:10px;
+    padding:0;
+}
+
+.controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-bottom:12px;
+}
+
+button,
+select{
+    font-size:24px;
+    padding:8px 16px;
+    border:1px solid #999;
+    border-radius:6px;
+    background:#f8f8f8;
+    height:48px;
+}
+
+#winMode{
+    background:#eef6ff;
+    font-weight:bold;
+}
+
+table{
+    border-collapse:collapse;
+    margin-top:8px;
+    min-width:max-content;
+}
+
+th,
+td{
+    border:1px solid #ccc;
+    padding:4px;
+    text-align:center;
+    font-size:24px;
+    background:white;
+}
+
+.scoreInput{
+    width:70px;
+    height:38px;
+    text-align:center;
+    font-size:24px;
+    box-sizing:border-box;
+}
+
+.playerName{
+    width:120px;
+    text-align:center;
+    font-size:24px;
+    font-weight:bold;
+    border:none;
+    background:transparent;
+}
+
+.deletePlayer,
+.deleteHand{
+    color:#cc0000;
+    font-weight:bold;
+    cursor:pointer;
+    margin-left:4px;
+}
+
+thead th{
+    position:sticky;
+    top:0;
+    background:#dbeafe;
+    z-index:30;
+}
+
+tfoot td{
+    position:sticky;
+    top:50px;
+    z-index:25;
+    font-weight:bold;
+}
+
+thead th:first-child{
+    left:0;
+    z-index:50;
+}
+
+tbody td:first-child,
+tfoot td:first-child{
+    position:sticky;
+    left:0;
+    background:#f8fafc;
+    z-index:20;
+}
+
+.winner{
+    background:#dcfce7 !important;
+}
+
+.winnerTie{
+    background:#dbeafe !important;
+}
+
+.middle{
+    background:#fef9c3 !important;
+}
+
+.loserTie{
+    background:#fed7aa !important;
+}
+
+.loser{
+    background:#fee2e2 !important;
+}
+
+.legend{
+    margin-top:15px;
+    text-align:center;
+    font-size:12px;
+}
+
+.footerInfo{
+    margin-top:4px;
+    text-align:center;
+    font-size:10px;
+    color:#666;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="controls">
+
+<button onclick="addPlayer()">Add Player</button>
+
+<button onclick="addHand()">Add Hand</button>
+
+<select id="winMode" onchange="calculate();saveData();">
+    <option value="high">Highest Wins</option>
+    <option value="low">Lowest Wins</option>
+</select>
+
+<button onclick="newGame()">New Game</button>
+
+</div>
+
+<div style="overflow:auto;">
+<table id="scoreTable">
+
+<thead id="tableHead"></thead>
+
+<tfoot id="tableFoot"></tfoot>
+
+<tbody id="tableBody"></tbody>
+
+</table>
+</div>
+
+<div class="legend">
+🟩 Winner |
+🟦 Tie for Winner |
+🟨 Middle |
+🟧 Tie for Last |
+🟥 Last Place
+</div>
+
+<div class="footerInfo" id="footerInfo">
+Version 1.0 | Last Updated: 2026-12-14
+</div>
+
+<script>
+
+const APP_VERSION = "1.0";
+const LAST_UPDATED = "2026-12-14";
+
+let data = {
+    players:[
+        "Player 1",
+        "Player 2"
+    ],
+    hands:[],
+    winMode:"high"
+};
+function saveData(){
+    localStorage.setItem(
+        "runningScoreSheet",
+        JSON.stringify(data)
+    );
+}
+
+function loadData(){
+
+    const saved =
+        localStorage.getItem("runningScoreSheet");
+
+    if(saved){
+        data = JSON.parse(saved);
+    }
+
+    if(!data.players || data.players.length===0){
+        data.players=["Player 1","Player 2"];
+    }
+
+    if(!data.hands){
+        data.hands=[];
+    }
+
+    if(!data.winMode){
+        data.winMode="high";
+    }
+
+    document.getElementById("winMode").value =
+        data.winMode;
+}
+
+function addPlayer(){
+
+    data.players.push(
+        "Player " + (data.players.length+1)
+    );
+
+    data.hands.forEach(hand=>{
+        hand.push("");
+    });
+
+    render();
+    saveData();
+}
+
+function deletePlayer(index){
+
+    if(data.players.length <= 1){
+        alert(
+            "At least one player must remain."
+        );
+        return;
+    }
+
+    const name = data.players[index];
+
+    if(
+        !confirm(
+            `Delete player "${name}" and all scores?`
+        )
+    ){
+        return;
+    }
+
+    data.players.splice(index,1);
+
+    data.hands.forEach(hand=>{
+        hand.splice(index,1);
+    });
+
+    render();
+    calculate();
+    saveData();
+}
+
+function addHand(){
+
+    const row=[];
+
+    for(let i=0;i<data.players.length;i++){
+        row.push("");
+    }
+
+    data.hands.push(row);
+
+    render();
+    calculate();
+    saveData();
+}
+
+function deleteHand(index){
+
+    if(
+        !confirm(
+            `Delete Hand ${index+1}?`
+        )
+    ){
+        return;
+    }
+
+    data.hands.splice(index,1);
+
+    render();
+    calculate();
+    saveData();
+}
+
+function newGame(){
+
+    if(
+        !confirm(
+            "Start a new game?\n\nAll hands and scores will be removed.\nPlayer names and settings will remain."
+        )
+    ){
+        return;
+    }
+
+    data.hands=[];
+
+    render();
+    calculate();
+    saveData();
+}
+
+function updatePlayerName(index,value){
+
+    value=value.trim();
+
+    if(value===""){
+        value=`Player ${index+1}`;
+    }
+
+    data.players[index]=value;
+
+    saveData();
+}
+
+function updateScore(
+    handIndex,
+    playerIndex,
+    value
+){
+
+    data.hands[handIndex][playerIndex]=value;
+
+    calculate();
+    saveData();
+}
+
+function render(){
+
+    renderHead();
+    renderBody();
+    renderFoot();
+
+    calculate();
+}
+function renderHead(){
+
+    const head =
+        document.getElementById("tableHead");
+
+    let html="<tr>";
+
+    html += "<th>Hand</th>";
+
+    data.players.forEach((player,index)=>{
+
+        html += `
+        <th>
+            <input
+                class="playerName"
+                value="${escapeHtml(player)}"
+                onchange="updatePlayerName(
+                    ${index},
+                    this.value
+                )">
+
+            <span
+                class="deletePlayer"
+                onclick="deletePlayer(${index})">
+                ✖
+            </span>
+        </th>
+        `;
+
+    });
+
+    html += "</tr>";
+
+    head.innerHTML = html;
+}
+
+function renderBody(){
+
+    const body =
+        document.getElementById("tableBody");
+
+    let html="";
+
+    data.hands.forEach((hand,handIndex)=>{
+
+        html += `<tr>`;
+
+        html += `
+        <td>
+            ${handIndex+1}
+
+            <span
+            class="deleteHand"
+            onclick="deleteHand(${handIndex})">
+            ✖
+            </span>
+        </td>
+        `;
+
+        hand.forEach((score,playerIndex)=>{
+
+            let value = score;
+
+            if(value===""){
+                value="---";
+            }
+
+            html += `
+            <td>
+                <input
+                    class="scoreInput"
+                    type="tel"
+                    inputmode="numeric"
+                    value="${value}"
+                    onfocus="
+                        if(this.value==='---')
+                            this.value='';
+                    "
+                    onblur="
+                        if(this.value==='')
+                            this.value='---';
+                    "
+                    oninput="
+                        updateScore(
+                            ${handIndex},
+                            ${playerIndex},
+                            this.value==='---'
+                                ? ''
+                                : this.value
+                        );
+                    ">
+            </td>
+            `;
+        });
+
+        html += `</tr>`;
+    });
+
+    body.innerHTML = html;
+}
+
+function renderFoot(){
+
+    const foot =
+        document.getElementById("tableFoot");
+
+    let html='<tr id="totalsRow">';
+
+    html += '<td>Total</td>';
+
+    data.players.forEach((player,index)=>{
+
+        html += `
+        <td id="total_${index}">
+            0
+        </td>
+        `;
+
+    });
+
+    html += '</tr>';
+
+    foot.innerHTML = html;
+}
+
+function calculate(){
+
+    data.winMode =
+        document.getElementById(
+            "winMode"
+        ).value;
+
+    const totals=[];
+
+    for(
+        let player=0;
+        player<data.players.length;
+        player++
+    ){
+
+        let total=0;
+
+        data.hands.forEach(hand=>{
+
+            const value =
+                parseInt(hand[player]);
+
+            if(!isNaN(value)){
+                total += value;
+            }
+
+        });
+
+        totals.push(total);
+
+        const td =
+            document.getElementById(
+                `total_${player}`
+            );
+
+        if(td){
+            td.textContent = total;
+        }
+    }
+
+    applyStandingsColors(totals);
+}
+
+function applyStandingsColors(totals){
+
+    for(
+        let i=0;
+        i<totals.length;
+        i++
+    ){
+
+        const td =
+            document.getElementById(
+                `total_${i}`
+            );
+
+        if(!td) continue;
+
+        td.className="";
+    }
+
+    if(totals.length===0){
+        return;
+    }
+
+    const high =
+        Math.max(...totals);
+
+    const low =
+        Math.min(...totals);
+
+    const highCount =
+        totals.filter(
+            t=>t===high
+        ).length;
+
+    const lowCount =
+        totals.filter(
+            t=>t===low
+        ).length;
+  
+    for(
+        let i=0;
+        i<totals.length;
+        i++
+    ){
+
+        const td =
+            document.getElementById(
+                `total_${i}`
+            );
+
+        if(!td) continue;
+
+        const score = totals[i];
+
+        if(data.winMode==="high"){
+
+            if(score===high){
+
+                td.classList.add(
+                    highCount>1
+                    ? "winnerTie"
+                    : "winner"
+                );
+
+            }
+            else if(score===low){
+
+                td.classList.add(
+                    lowCount>1
+                    ? "loserTie"
+                    : "loser"
+                );
+
+            }
+            else{
+
+                td.classList.add(
+                    "middle"
+                );
+
+            }
+
+        }
+        else{
+
+            if(score===low){
+
+                td.classList.add(
+                    lowCount>1
+                    ? "winnerTie"
+                    : "winner"
+                );
+
+            }
+            else if(score===high){
+
+                td.classList.add(
+                    highCount>1
+                    ? "loserTie"
+                    : "loser"
+                );
+
+            }
+            else{
+
+                td.classList.add(
+                    "middle"
+                );
+
+            }
+
+        }
+
+    }
+
+}
+
+function escapeHtml(text){
+
+    return String(text)
+        .replace(/&/g,"&amp;")
+        .replace(/</g,"&lt;")
+        .replace(/>/g,"&gt;")
+        .replace(/"/g,"&quot;")
+        .replace(/'/g,"&#039;");
+}
+
+function initialize(){
+
+    loadData();
+
+    document.getElementById(
+        "footerInfo"
+    ).textContent =
+        `Version ${APP_VERSION} | Last Updated: ${LAST_UPDATED}`;
+
+    render();
+}
+
+initialize();
+
+</script>
+
+</body>
+</html>
