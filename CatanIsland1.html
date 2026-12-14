@@ -128,13 +128,15 @@ body{
 
 /* unavailable */
 .locked{
-    background:rgba(120,120,120,.35);
-    cursor:default;
+    background:transparent;
+    border:none;
+    pointer-events:none;
 }
-
+      
 /* available */
 .available{
-    background:rgba(255,255,255,.12);
+    background:rgba(255,255,255,.20);
+    border:2px solid rgba(255,255,255,.40);
 }
 
 /* checked */
