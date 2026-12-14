@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width,
+               initial-scale=1.0,
+               maximum-scale=1.0">
+
+<title>Catan Dice - Island One</title>
+
+<style>
+
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+html,
+body{
+    background:#1f1f1f;
+    font-family:Arial,Helvetica,sans-serif;
+    width:100%;
+}
+
+body{
+    display:flex;
+    justify-content:center;
+    padding:10px;
+}
+
+.board{
+    position:relative;
+    width:100%;
+    max-width:1200px;
+}
+
+.board img{
+    display:block;
+    width:100%;
+    height:auto;
+}
+
+/* =====================================
+   SCORE PANEL
+===================================== */
+
+#scorePanel{
+    position:absolute;
+
+    left:59%;
+    top:11%;
+
+    width:34%;
+    height:23%;
+
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-start;
+}
+
+#newGameBtn{
+    margin-top:8%;
+
+    width:80%;
+    height:18%;
+
+    border:none;
+    border-radius:10px;
+
+    background:#e8e8e8;
+    color:#000;
+
+    font-weight:bold;
+
+    font-size:clamp(12px,2vw,24px);
+
+    cursor:pointer;
+}
+
+#score{
+    flex:1;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    width:100%;
+
+    font-weight:bold;
+
+    color:#000;
+
+    line-height:1;
+
+    font-size:clamp(40px,8vw,130px);
+}
+
+/* =====================================
+   HOTSPOTS
+===================================== */
+
+.hotspot{
+    position:absolute;
+
+    transform:translate(-50%,-50%);
+
+    min-width:44px;
+    min-height:44px;
+
+    width:7%;
+    height:5.5%;
+
+    border:2px solid rgba(0,0,0,.35);
+    border-radius:8px;
+
+    touch-action:manipulation;
+
+    transition:
+        background-color .15s,
+        transform .15s,
+        opacity .15s;
+
+    cursor:pointer;
+}
+
+/* unavailable */
+.locked{
+    background:rgba(120,120,120,.35);
+    cursor:default;
+}
+
+/* available */
+.available{
+    background:rgba(255,255,255,.12);
+}
+
+/* checked */
+.checked{
+    background:rgba(0,255,0,.22);
+}
+
+/* checked + dependency locked */
+.protected{
+    background:rgba(0,180,0,.40);
+    cursor:default;
+}
+
+.hotspot:active{
+    transform:
+      translate(-50%,-50%)
+      scale(1.08);
+}
+
+/* phones */
+@media (max-width:700px){
+
+    .hotspot{
+        min-width:48px;
+        min-height:48px;
+    }
+
+    body{
+        padding:0;
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="board">
+
+    <img
+        src="CatanIsland1Image.png"
+        alt="Catan Island One">
+
+    <!-- =================================
+         SCORE PANEL
+    ================================== -->
+
+    <div id="scorePanel">
+
+        <button
+            id="newGameBtn"
+            type="button">
+            New
+        </button>
+
+        <div id="score">
+            0
+        </div>
+
+    </div>
+
+    <!-- =================================
+         HOTSPOTS
+         Positions added in Part 4
+    ================================== -->
+
+</div>
+
+<script>
+
+/* =====================================
+   STORAGE
+===================================== */
+
+const STORAGE_KEY = "CatanIsland1";
+
+/* =====================================
+   HOTSPOTS WILL BE ADDED IN PART 4
+===================================== */
+
+const positions = {
+
+    /* Knights */
+    K1:{x:22,y:55},
+    W1:{x:22,y:61},
+
+    K2:{x:21,y:73},
+    W2:{x:21,y:79},
+
+    K3:{x:47,y:84},
+    W3:{x:48,y:90},
+
+    K4:{x:77,y:71},
+    W4:{x:77,y:79},
+
+    K5:{x:79,y:55},
+    W5:{x:79,y:61},
+
+    K6:{x:57,y:35},
+    W6:{x:57,y:41},
+
+    /* Settlements */
+
+    S1:{x:38,y:55},
+    S2:{x:38,y:74},
+    S3:{x:44,y:95},
+
+    S4:{x:61,y:89},
+    S5:{x:66,y:65},
+    S6:{x:66,y:39},
+
+    /* Villages */
+
+    V1:{x:12,y:67},
+    V2:{x:12,y:86},
+
+    V3:{x:90,y:78},
+    V4:{x:92,y:55},
+
+    /* Roads */
+
+    R1:{x:38,y:65},
+    "R1.1":{x:22,y:67},
+
+    R2:{x:38,y:76},
+
+    R3:{x:39,y:86},
+    "R3.1":{x:22,y:87},
+
+    R4:{x:39,y:95},
+    R5:{x:51,y:95},
+
+    R6:{x:62,y:93},
+    "R6.1":{x:62,y:85},
+    "R6.2":{x:62,y:72},
+    "R6.3":{x:62,y:58},
+    "R6.4":{x:62,y:46},
+
+    R7:{x:75,y:89},
+    R8:{x:89,y:82},
+    R9:{x:89,y:71},
+    R10:{x:89,y:58}
+};
+
+/* =====================================
+   RULE TABLE
+===================================== */
+
+const HOTSPOTS = {
+
+    /* Knights */
+
+    K1:{score:1, requires:[]},
+    K2:{score:2, requires:["K1"]},
+    K3:{score:3, requires:["K2"]},
+    K4:{score:4, requires:["K3"]},
+    K5:{score:5, requires:["K4"]},
+    K6:{score:6, requires:["K5"]},
+
+    /* Wilds */
+
+    W1:{score:0, requires:["K1"]},
+    W2:{score:0, requires:["K2"]},
+    W3:{score:0, requires:["K3"]},
+    W4:{score:0, requires:["K4"]},
+    W5:{score:0, requires:["K5"]},
+    W6:{score:0, requires:["K6"]},
+
+    /* Roads */
+
+    R1:{score:1, requires:[]},
+    "R1.1":{score:1, requires:["R1"]},
+
+    R2:{score:1, requires:["R1"]},
+
+    R3:{score:1, requires:["R2"]},
+    "R3.1":{score:1, requires:["R3"]},
+
+    R4:{score:1, requires:["R3"]},
+    R5:{score:1, requires:["R4"]},
+    R6:{score:1, requires:["R5"]},
+
+    "R6.1":{score:1, requires:["R6"]},
+    "R6.2":{score:1, requires:["R6.1"]},
+    "R6.3":{score:1, requires:["R6.2"]},
+    "R6.4":{score:1, requires:["R6.3"]},
+
+    R7:{score:1, requires:["R6"]},
+    R8:{score:1, requires:["R7"]},
+    R9:{score:1, requires:["R8"]},
+    R10:{score:1, requires:["R9"]},
+
+    /* Settlements */
+
+    S1:{score:3, requires:[]},
+
+    S2:{
+        score:4,
+        requires:["S1","R2"]
+    },
+
+    S3:{
+        score:5,
+        requires:["S2","R4"]
+    },
+
+    S4:{
+        score:7,
+        requires:["S3","R6"]
+    },
+
+    S5:{
+        score:9,
+        requires:["S4","R6.2"]
+    },
+
+    S6:{
+        score:11,
+        requires:["S5","R6.4"]
+    },
+
+    /* Villages */
+
+    V1:{
+        score:7,
+        requires:["R1.1"]
+    },
+
+    V2:{
+        score:12,
+        requires:["R3.1","V1"]
+    },
+
+    V3:{
+        score:20,
+        requires:["R8","V2"]
+    },
+
+    V4:{
+        score:30,
+        requires:["R10","V3"]
+    }
+
+};
+
+/* =====================================
+   INITIAL STATE
+===================================== */
+
+let state = {};
+
+Object.keys(HOTSPOTS).forEach(id=>{
+    state[id] = false;
+});
+
+/* =====================================
+   DEPENDENCY LOOKUP
+===================================== */
+
+const DEPENDENTS = {};
+
+Object.keys(HOTSPOTS).forEach(id=>{
+    DEPENDENTS[id] = [];
+});
+
+Object.entries(HOTSPOTS).forEach(([id,data])=>{
+
+    data.requires.forEach(req=>{
+
+        if(DEPENDENTS[req]){
+            DEPENDENTS[req].push(id);
+        }
+
+    });
+
+});
+
+/* =====================================
+   HOTSPOT CREATION
+===================================== */
+
+function createHotspots(){
+
+    const board =
+        document.querySelector(".board");
+
+    Object.keys(HOTSPOTS).forEach(id=>{
+
+        const div =
+            document.createElement("div");
+
+        div.id = id;
+
+        div.className =
+            "hotspot locked";
+
+        div.dataset.id = id;
+
+        div.addEventListener(
+            "click",
+            hotspotClick
+        );
+
+        board.appendChild(div);
+
+    });
+
+}
+
+/* =====================================
+   PLACEHOLDERS
+===================================== */
+
+/* =====================================
+   SAVE
+===================================== */
+
+function saveState(){
+
+    localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(state)
+    );
+
+}
+
+/* =====================================
+   LOAD
+===================================== */
+
+function loadState(){
+
+    const saved =
+        localStorage.getItem(
+            STORAGE_KEY
+        );
+
+    if(!saved) return;
+
+    try{
+
+        const data =
+            JSON.parse(saved);
+
+        Object.keys(HOTSPOTS)
+            .forEach(id=>{
+
+            if(id in data){
+                state[id] =
+                    data[id];
+            }
+
+        });
+
+    }
+    catch(err){
+        console.log(err);
+    }
+
+}
+
+/* =====================================
+   SCORING
+===================================== */
+
+function calculateScore(){
+
+    let total = 0;
+
+    Object.entries(HOTSPOTS)
+        .forEach(([id,data])=>{
+
+        if(state[id]){
+            total += data.score;
+        }
+
+    });
+
+    return total;
+
+}
+
+/* =====================================
+   REQUIREMENTS
+===================================== */
+
+function requirementsMet(id){
+
+    const reqs =
+        HOTSPOTS[id].requires;
+
+    return reqs.every(
+        req => state[req]
+    );
+
+}
+
+/* =====================================
+   DEPENDENT CHECKED?
+===================================== */
+
+function hasCheckedDependents(id){
+
+    return DEPENDENTS[id]
+        .some(dep => state[dep]);
+
+}
+
+/* =====================================
+   CLICK
+===================================== */
+
+function hotspotClick(){
+
+    const id =
+        this.dataset.id;
+
+    const checked =
+        state[id];
+
+    if(!checked){
+
+        if(
+           HOTSPOTS[id]
+            .requires.length > 0 &&
+           !requirementsMet(id)
+        ){
+            return;
+        }
+
+        state[id] = true;
+
+    }else{
+
+        if(
+           hasCheckedDependents(id)
+        ){
+            return;
+        }
+
+        state[id] = false;
+    }
+
+    updateAll();
+    saveState();
+
+}
+
+/* =====================================
+   UPDATE UI
+===================================== */
+
+function updateAll(){
+
+    Object.keys(HOTSPOTS)
+        .forEach(id=>{
+
+        const el =
+            document.getElementById(
+                id
+            );
+
+        if(!el) return;
+
+        el.className =
+            "hotspot";
+
+        const checked =
+            state[id];
+
+        const available =
+            requirementsMet(id);
+
+        const protectedItem =
+            checked &&
+            hasCheckedDependents(id);
+
+        if(checked){
+
+            if(protectedItem){
+                el.classList.add(
+                    "protected"
+                );
+            }
+            else{
+                el.classList.add(
+                    "checked"
+                );
+            }
+
+        }
+        else{
+
+            if(
+                HOTSPOTS[id]
+                  .requires.length === 0
+                ||
+                available
+            ){
+                el.classList.add(
+                    "available"
+                );
+            }
+            else{
+                el.classList.add(
+                    "locked"
+                );
+            }
+
+        }
+
+    });
+
+    document.getElementById(
+        "score"
+    ).textContent =
+        calculateScore();
+
+}
+
+/* =====================================
+   NEW GAME
+===================================== */
+
+document
+.getElementById(
+    "newGameBtn"
+)
+.addEventListener(
+    "click",
+    ()=>{
+
+        if(
+          !confirm(
+            "Start a new game?"
+          )
+        ){
+            return;
+        }
+
+        Object.keys(state)
+            .forEach(id=>{
+
+            state[id] = false;
+
+        });
+
+        localStorage.removeItem(
+            STORAGE_KEY
+        );
+
+        updateAll();
+
+    }
+);
+
+  /* =====================================
+   APPLY POSITIONS
+===================================== */
+
+function applyPositions(){
+
+    Object.entries(positions)
+        .forEach(([id,pos])=>{
+
+        const el =
+            document.getElementById(id);
+
+        if(!el) return;
+
+        el.style.left =
+            pos.x + "%";
+
+        el.style.top =
+            pos.y + "%";
+
+    });
+
+}
+/* =====================================
+   STARTUP
+===================================== */
+
+createHotspots();
+
+applyPositions();
+
+loadState();
+
+updateAll();
+</script>
+
+</body>
+</html>
