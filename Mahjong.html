@@ -143,7 +143,7 @@ select{
         New Game
     </button>
     <button onclick="testLoad()">
-        Test Storage 2
+        Test Storage 3
     </button>
 </div>
 
@@ -204,14 +204,21 @@ function getPlayerNames() {
 
 function updateNames() {
 
-    const names = getPlayerNames();
-    
-alert("updateNames started");
-    
-    document.getElementById("headerP1").textContent = names[0];
-    document.getElementById("headerP2").textContent = names[1];
-    document.getElementById("headerP3").textContent = names[2];
-    document.getElementById("headerP4").textContent = names[3];
+    try {
+
+        const names = getPlayerNames();
+
+        document.getElementById("headerP1").textContent = names[0];
+        document.getElementById("headerP2").textContent = names[1];
+        document.getElementById("headerP3").textContent = names[2];
+        document.getElementById("headerP4").textContent = names[3];
+
+    }
+    catch(err) {
+
+        alert("updateNames error: " + err.message);
+        return;
+    }
 
     // Update dealer column
 
