@@ -70,18 +70,31 @@ thead th{
 }
 
 .stickyPlayer{
-    position:sticky;
-    left:0;
-    background:white;
-    z-index:15;
+    position: sticky;
+    left: 0;
+    background: white;
+    z-index: 100;
+    min-width: 180px;
 }
 
 .stickyTotal{
-    position:sticky;
-    left:155px;
-    z-index:15;
+    position: sticky;
+    left: 180px;
+    background: white;
+    z-index: 99;
+    min-width: 100px;
 }
 
+thead .stickyPlayer{
+    background:#dbeafe;
+    z-index:110;
+}
+
+thead .stickyTotal{
+    background:#dbeafe;
+    z-index:109;
+}
+    
 .winner{
     background:#dcfce7 !important;
 }
