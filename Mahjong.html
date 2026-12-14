@@ -143,7 +143,7 @@ select{
         New Game
     </button>
     <button onclick="testLoad()">
-        Test Storage 4
+        Test Storage 5
     </button>
 </div>
 
@@ -220,18 +220,23 @@ function updateNames() {
         return;
     }
 
-    // Update dealer column
+     try {
+        // Update dealer column
 
-    document.querySelectorAll(".dealer-cell")
-        .forEach(cell => {
+        document.querySelectorAll(".dealer-cell")
+            .forEach(cell => {
 
-            const dealer = cell.dataset.dealer;
+                const dealer = cell.dataset.dealer;
 
-            const index =
-                parseInt(dealer.replace("Player ","")) - 1;
+                const index =
+                    parseInt(dealer.replace("Player ","")) - 1;
 
-            cell.textContent = names[index];
-        });
+                cell.textContent = names[index];
+            });
+     }
+    catch(err) {
+        alert("updateNames error: " + err.message);
+    }
 
     // Update dropdowns
 
