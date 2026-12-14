@@ -402,6 +402,8 @@ function renderPlayers(){
             <input
                 class="playerName"
                 value="${escapeHtml(player)}"
+                onclick="this.select()"
+                onfocus="this.select()"
                 onchange="
                     updatePlayerName(
                         ${playerIndex},
@@ -453,7 +455,10 @@ function renderPlayers(){
                         if(this.value==='---'){
                             this.value='';
                         }
+                        this.select();
                     "
+                    
+                    onclick="this.select();"
 
                     onblur="
                         if(this.value===''){
