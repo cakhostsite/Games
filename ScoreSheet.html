@@ -30,6 +30,13 @@ select{
     background:#f8f8f8;
 }
 
+.newGameButton{
+    background:#fecaca;
+    border:1px solid #cc0000;
+    color:#7f1d1d;
+    font-weight:bold;
+}
+
 #winMode{
     background:#eef6ff;
     font-weight:bold;
@@ -46,6 +53,7 @@ td{
     padding:4px;
     text-align:center;
     font-size:24px;
+    min-width:100px;
 }
 
 .playerName{
@@ -56,7 +64,7 @@ td{
 }
 
 .scoreInput{
-    width:70px;
+    width:100px;
     font-size:24px;
     text-align:center;
     box-sizing:border-box;
@@ -69,32 +77,69 @@ thead th{
     z-index:20;
 }
 
-.stickyPlayer{
-    position:sticky;
-    left: 0;
-    min-width:220px;
-    background:white;
-    z-index:100;
+thead .stickyPlayer{
+    background:#dbeafe;
+    z-index:110;
+    text-align:left;
+    padding-left:10px;
 }
 
 .stickyTotal{
     position:sticky;
-    left:200px;
+    left:220px;
     min-width:100px;
     background:white;
     z-index:99;
 }
 
+.stickyAdjust{
+    position:sticky;
+    left:320px;
+    min-width:120px;
+    background:white;
+    z-index:98;
+}
+
 thead .stickyPlayer{
     background:#dbeafe;
     z-index:110;
+    text-align:left;
+    padding-left:10px;
 }
 
 thead .stickyTotal{
     background:#dbeafe;
     z-index:109;
+    text-align:center;
 }
-    
+
+thead .stickyAdjust{
+    background:#dbeafe;
+    z-index:108;
+    text-align:center;
+}
+.adjustCell{
+    white-space:nowrap;
+}
+
+.roundButton{
+    width:48px;
+    height:48px;
+    border-radius:6px;
+    border:1px solid #999;
+    font-size:28px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.plusButton{
+    background:#dcfce7;
+}
+
+.minusButton{
+    background:#fee2e2;
+}
+
 .winner{
     background:#dcfce7 !important;
 }
@@ -125,13 +170,13 @@ thead .stickyTotal{
 .legend{
     margin-top:15px;
     text-align:left;
-    font-size:12px;
+    font-size:18px;
 }
 
 .footerInfo{
-    margin-top:4px;
+    margin-top:6px;
     text-align:left;
-    font-size:10px;
+    font-size:14px;
     color:#666;
 }
 
@@ -151,7 +196,7 @@ thead .stickyTotal{
 <option value="low">Lowest Wins</option>
 </select>
 
-<button onclick="newGame()">New Game</button>
+<button class="newGameButton" onclick="newGame()">New Game</button>
 
 </div>
 
@@ -174,14 +219,17 @@ Version 1.0 | Last Updated: 2026-12-14
 
 <script>
 
-const APP_VERSION="1.0";
+const APP_VERSION="2.0";
 const LAST_UPDATED="2026-12-14";
 
 let data={
     players:["Player 1","Player 2"],
-    hands:[],
+    hands:[
+        ["",""]
+    ],
     winMode:"high"
 };
+
 function saveData(){
     localStorage.setItem(
         "runningScoreSheetV2",
@@ -206,6 +254,20 @@ function loadData(){
 
     if(!data.hands){
         data.hands=[];
+    }
+    if(data.hands.length===0){
+
+        const firstHand=[];
+
+        for(
+            let i=0;
+            i<data.players.length;
+            i++
+        ){
+            firstHand.push("");
+        }
+
+    data.hands.push(firstHand);
     }
 
     if(!data.winMode){
@@ -304,7 +366,17 @@ function newGame(){
         return;
     }
 
-    data.hands=[];
+    const firstHand=[];
+
+    for(
+        let i=0;
+        i<data.players.length;
+        i++
+    ){
+        firstHand.push("");
+    }
+
+    data.hands=[firstHand];
 
     render();
     saveData();
@@ -359,6 +431,9 @@ function renderHeader(){
     html +=
         '<th class="stickyTotal">Total</th>';
 
+    html +=
+        '<th class="stickyAdjust">+/-</th>';
+
     data.hands.forEach((hand,index)=>{
 
         const handNumber =
@@ -366,7 +441,7 @@ function renderHeader(){
 
         html += `
         <th>
-            H${handNumber}
+            ${handNumber}
             <span
                 class="deletePlayer"
                 onclick="deleteHand(${index})">
@@ -432,6 +507,24 @@ function renderPlayers(){
         </td>
         `;
 
+        html += `
+        <td class="stickyAdjust adjustCell">
+
+            <button
+                class="roundButton plusButton"
+                onclick="adjustCurrentRound(${playerIndex},1)">
+                +
+            </button>
+
+            <button
+                class="roundButton minusButton"
+                onclick="adjustCurrentRound(${playerIndex},-1)">
+                -
+            </button>
+
+        </td>
+        `;
+
         data.hands.forEach(
             (hand,handIndex)=>{
 
@@ -486,6 +579,36 @@ function renderPlayers(){
     });
 
     body.innerHTML = html;
+}
+
+function adjustCurrentRound(
+    playerIndex,
+    amount
+){
+
+    if(data.hands.length===0){
+        return;
+    }
+
+    const currentHand = 0;
+
+    let value =
+        parseInt(
+            data.hands[currentHand][playerIndex]
+        );
+
+    if(isNaN(value)){
+        value = 0;
+    }
+
+    value += amount;
+
+    data.hands[currentHand][playerIndex] =
+        String(value);
+
+    render();
+
+    saveData();
 }
 
 function calculate(){
