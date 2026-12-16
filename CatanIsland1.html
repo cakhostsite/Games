@@ -47,7 +47,8 @@ body{
 
     position:absolute;
 
-    top:50px;
+    top:0;
+
     left:50%;
 
     transform:translateX(-50%);
@@ -91,6 +92,14 @@ body{
     z-index:500;
 }
 
+/* iPad and iPhone */
+@media (max-width:1024px){
+
+    #versionInfo{
+        bottom:-12%;
+    }
+
+}
 .handBtn{
     position:absolute;
 
@@ -143,7 +152,7 @@ body{
 
     font-weight:normal;
 
-    border:10px solid #0066cc;
+    border:5px solid #0066cc;
 
     box-shadow:
         0 2px 6px rgba(0,0,0,0.25);
@@ -251,7 +260,7 @@ body{
 }
 
 .hotspotChecked{
-    background:rgba(255,255,0,.35);
+    background:rgba(127,127,127,.75);
     //border:3px solid orange;
     border:5px solid #0066cc;
 
@@ -295,7 +304,7 @@ body{
             New Game
       </button>     
  
-      <div id="versionInfo">Version 2.1 • Last Updated 2026-12-16</div>
+      <div id="versionInfo">Version 2.2 • Last Updated 2026-12-16</div>
 </div>
 
 <script>
