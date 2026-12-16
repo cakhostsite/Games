@@ -42,16 +42,18 @@ body{
     height:110%;
 }
 
+
 #newGameBtn{
+
     position:absolute;
 
-    top:25px;
+    top:50px;
     left:50%;
 
     transform:translateX(-50%);
 
-    width:240px;
-    height:72px;
+    width:clamp(120px,25vw,240px);
+    height:clamp(36px,7vw,72px);
 
     border:none;
     border-radius:10px;
@@ -60,7 +62,8 @@ body{
     color:white;
 
     font-weight:bold;
-    font-size:30px;
+
+    font-size:clamp(16px,4vw,36px);
 
     cursor:pointer;
 
@@ -71,7 +74,7 @@ body{
     position:absolute;
 
     left:5%;
-    bottom:-10%;
+    bottom:-9%;
 
     font-size:20px;
 
@@ -107,14 +110,47 @@ body{
     justify-content:center;
 
     font-weight:bold;
-    font-size:clamp(36px,1.4vw,18px);
+    font-size:clamp(18px,2vw,36px);
 
     cursor:pointer;
     user-select:none;
 }
 
 .handCommitted{
+
     background:#90ee90;
+
+    color:#000;
+
+    font-style:normal;
+
+    font-weight:bold;
+
+    border:2px solid #006400;
+}
+
+.handActive{
+
+    border:none;
+    border-radius:10px;
+
+    background:lightgray;
+
+    //color:white;
+    color:#444;          /* darker than white */
+
+    font-style:italic;
+
+    font-weight:normal;
+
+    border:10px solid #0066cc;
+
+    box-shadow:
+        0 2px 6px rgba(0,0,0,0.25);
+
+    transform:scale(1.08);
+
+    cursor:pointer;
 }
 
 .totalBtn{
@@ -126,19 +162,54 @@ body{
     min-width:70px;
     min-height:36px;
 
-    border:2px solid #000;
-    border-radius:6px;
+    border:none;
 
-    background:#ffffcc;
+    background:transparent;
 
     display:flex;
     align-items:center;
     justify-content:center;
 
     font-weight:bold;
-    font-size:clamp(48px,1.8vw,24px);
+
+    font-size:clamp(24px,3vw,48px);
+
+    color:rgba(0,0,0,.20);
 }
-      
+
+.totalActive{
+
+    border:none;
+    border-radius:10px;
+    border:4px solid #006400;
+
+    background:lightgray;
+
+    //color:#666;
+    color:white;
+
+    font-style:italic;
+
+    font-weight:normal;
+
+    box-shadow:
+        0 2px 6px rgba(0,0,0,0.25);
+}
+
+.totalCommitted{
+
+    background:#90ee90;
+
+    color:#000;
+
+    font-style:normal;
+
+    font-weight:bold;
+
+    border:10px solid #0066cc;
+
+}
+
 /* =====================================
    HOTSPOTS
 ===================================== */
@@ -167,28 +238,28 @@ body{
     cursor:pointer;
 }
 
-/* unavailable */
-.locked{
+
+.hotspotLocked{
     background:transparent;
     border:none;
     pointer-events:none;
 }
-      
-/* available */
-.available{
+
+.hotspotAvailable{
     background:rgba(255,255,255,.20);
     border:2px solid rgba(255,255,255,.40);
 }
 
-/* checked */
-.checked{
-    background:rgba(0,255,0,.22);
+.hotspotChecked{
+    background:rgba(255,255,0,.35);
+    //border:3px solid orange;
+    border:5px solid #0066cc;
+
 }
 
-/* checked + dependency locked */
-.protected{
-    background:rgba(0,180,0,.40);
-    cursor:default;
+.hotspotCommitted{
+    background:rgba(0,255,0,.25);
+    border:3px solid #006400;
 }
 
 .hotspot:active{
@@ -224,7 +295,7 @@ body{
             New Game
       </button>     
  
-      <div id="versionInfo">Version 2.0 • Last Updated 2026-12-14</div>
+      <div id="versionInfo">Version 2.1 • Last Updated 2026-12-16</div>
 </div>
 
 <script>
@@ -675,6 +746,10 @@ function handButtonClick(){
 
 function updateCurrentHandScore(){
 
+    if(currentHand > 15){
+        return;
+    }
+
     let score = 0;
 
     Object.entries(HOTSPOTS)
@@ -744,7 +819,13 @@ function saveState(){
 
     localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify(state)
+        JSON.stringify({
+            state,
+            handScores,
+            handCommitted,
+            currentHand,
+            hotspotCommittedHand
+        })
     );
 
 }
@@ -767,19 +848,32 @@ function loadState(){
         const data =
             JSON.parse(saved);
 
-        Object.keys(HOTSPOTS)
-            .forEach(id=>{
+        if(data.state){
+            state = data.state;
+        }
 
-            if(id in data){
-                state[id] =
-                    data[id];
-            }
+        if(data.handScores){
+            handScores = data.handScores;
+        }
 
-        });
+        if(data.handCommitted){
+            handCommitted = data.handCommitted;
+        }
+
+        if(data.currentHand){
+            currentHand = data.currentHand;
+        }
+
+        if(data.hotspotCommittedHand){
+            hotspotCommittedHand =
+                data.hotspotCommittedHand;
+        }
 
     }
     catch(err){
+
         console.log(err);
+
     }
 
 }
@@ -823,13 +917,21 @@ function calculateHandTotal(){
 
     let total = 0;
 
-    handScores.forEach(score => {
+    for(let hand=1; hand<=15; hand++){
 
-        if(score !== null){
-            total += score;
+        if(handCommitted[hand - 1]){
+
+            const score =
+                calculateHandScore(hand);
+
+            total +=
+                (score === 0)
+                ? -2
+                : score;
+
         }
 
-    });
+    }
 
     return total;
 }
@@ -847,9 +949,25 @@ function requirementsMet(id){
     const reqs =
         HOTSPOTS[id].requires;
 
-    return reqs.every(
-        req => state[req]
-    );
+    return reqs.every(req => {
+
+        /* Wild cards only unlock
+           after their Knight has
+           been committed to a hand */
+
+        if(
+            id.startsWith("W")
+        ){
+
+            return (
+                hotspotCommittedHand[req] > 0
+            );
+
+        }
+
+        return state[req];
+
+    });
 
 }
 
@@ -929,32 +1047,76 @@ function updateHands(){
 
             el.style.display="none";
 
-        }
-        else{
+        }else{
 
             el.style.display="flex";
 
             el.textContent=value;
 
-            if(handCommitted[i-1]){
-                el.classList.add("handCommitted");
+            el.classList.remove(
+                "handCommitted"
+            );
+
+            el.classList.remove(
+                "handActive"
+            );
+
+            if(
+                handCommitted[i-1]
+            ){
+
+                el.classList.add(
+                    "handCommitted"
+                );
+
             }
-            else{
-                el.classList.remove("handCommitted");
+            else if(
+                i === currentHand
+            ){
+
+                el.classList.add(
+                    "handActive"
+                );
             }
+
         }
     }
 
     const total =
-        document.getElementById("TOTAL");
+        document.getElementById(
+            "TOTAL"
+        );
 
     if(total){
 
         total.textContent =
             calculateHandTotal();
 
-    }
+        total.classList.remove(
+            "totalActive"
+        );
 
+        total.classList.remove(
+            "totalCommitted"
+        );
+
+        if(
+            currentHand <= 15
+        ){
+
+            total.classList.add(
+                "totalActive"
+            );
+
+        }else{
+
+            total.classList.add(
+                "totalCommitted"
+            );
+
+        }
+
+    }
 }
 
 /* =====================================
@@ -979,44 +1141,60 @@ function updateAll(){
         const available =
             requirementsMet(id);
 
-        const protectedItem =
-            checked &&
-            hasCheckedDependents(id);
-
         if(checked){
 
-            if(protectedItem){
+            if(
+                hotspotCommittedHand[id] > 0
+            ){
 
                 el.classList.add(
-                    "protected"
+                    "hotspotCommitted"
                 );
 
             }else{
 
-                el.classList.add(
-                    "checked"
-                );
+                if(currentHand > 15){
+
+                    el.classList.add(
+                        "hotspotLocked"
+                    );
+
+                }else{
+
+                    el.classList.add(
+                        "hotspotChecked"
+                    );
+
+                }
 
             }
 
         }else{
 
-            if(
-                HOTSPOTS[id]
-                    .requires.length === 0
-                ||
-                available
-            ){
+            if(currentHand > 15){
 
                 el.classList.add(
-                    "available"
+                    "hotspotLocked"
                 );
 
             }else{
 
-                el.classList.add(
-                    "locked"
-                );
+                if(
+                    HOTSPOTS[id].requires.length === 0 ||
+                    available
+                ){
+
+                    el.classList.add(
+                        "hotspotAvailable"
+                    );
+
+                }else{
+
+                    el.classList.add(
+                        "hotspotLocked"
+                    );
+
+                }
 
             }
 
@@ -1024,23 +1202,9 @@ function updateAll(){
 
     });
 
-    /* --------------------------------
-       Refresh hand scores from
-       hotspot ownership
-    -------------------------------- */
-
     rebuildCommittedHandScores();
 
-    /* --------------------------------
-       Current active hand score
-       comes from uncommitted hotspots
-    -------------------------------- */
-
     updateCurrentHandScore();
-
-    /* --------------------------------
-       Refresh display
-    -------------------------------- */
 
     updateHands();
 
@@ -1051,33 +1215,51 @@ function updateAll(){
 ===================================== */
 
 document
-.getElementById(
-    "newGameBtn"
-)
+.getElementById("newGameBtn")
 .addEventListener(
     "click",
     ()=>{
 
         if(
-          !confirm(
-            "Start a new game?"
-          )
+            !confirm(
+                "Start a new game?"
+            )
         ){
             return;
         }
 
-        Object.keys(state)
+        /* Reset hotspots */
+
+        Object.keys(HOTSPOTS)
             .forEach(id=>{
 
             state[id] = false;
 
+            hotspotCommittedHand[id] = 0;
+
         });
+
+        /* Reset hands */
+
+        handScores =
+            Array(15).fill(null);
+
+        handCommitted =
+            Array(15).fill(false);
+
+        currentHand = 1;
+
+        handScores[0] = -2;
+
+        /* Clear storage */
 
         localStorage.removeItem(
             STORAGE_KEY
         );
 
         updateAll();
+
+        saveState();
 
     }
 );
