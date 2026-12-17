@@ -756,8 +756,8 @@
         render();
 
         // OFFLINE SUPPORT: Register the companion service worker after loading.
-        // It caches this HTML page so the Home Screen shortcut can reopen offline.
-        // Keep sw.js beside QwixxScoreSheet.html on your HTTPS host.
+        // The shared worker caches every game page so Home Screen shortcuts reopen offline.
+        // Keep sw.js in this Games folder on your HTTPS host.
         if ("serviceWorker" in navigator && window.isSecureContext) {
           window.addEventListener("load", () => {
             navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch((error) => {

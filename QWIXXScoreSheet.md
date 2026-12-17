@@ -1,13 +1,13 @@
 # QWIXX Score Sheet
 
-A single-file, touch-friendly QWIXX scorekeeping web app designed for iPhone and iPad browsers. The application is contained in [`QwixxScoreSheet.html`](QwixxScoreSheet.html), with embedded CSS, JavaScript, and a vector padlock icon. No separate image assets or app-script files are required. The companion `sw.js` service worker is used only for reliable offline reopening.
+A single-file, touch-friendly QWIXX scorekeeping web app designed for iPhone and iPad browsers. The application is contained in [`QWIXXScoreSheet.html`](QWIXXScoreSheet.html), with embedded CSS, JavaScript, and a vector padlock icon. No separate image assets or app-script files are required. The shared `sw.js` service worker makes all four games and the launcher available offline.
 
-**Displayed version:** 1.2  
+**Displayed version:** 1.3  
 **Displayed last updated:** December 16, 2026
 
 ## Getting started
 
-1. Open `QwixxScoreSheet.html` in a browser, or publish it as a static HTML page.
+1. Open `QWIXXScoreSheet.html` in a browser, or publish it as a static HTML page.
 2. Select a template before marking any cells.
 3. Tap an available number to mark it with an X. Tap an eligible X again to undo it.
 4. Watch the row scores, Scratch score, and total update automatically.
@@ -78,9 +78,9 @@ The app uses browser `localStorage` to save the selected template and the marked
 
 ## Airplane Mode and offline reopening
 
-The app now registers a companion **`sw.js` service worker**. It caches `QwixxScoreSheet.html` when first loaded over HTTPS, and reuses the cached page if it cannot be fetched because the device is offline. Your game progress continues to be saved locally with `localStorage`.
+The app now registers the shared **`sw.js` service worker**. It caches all games including `QWIXXScoreSheet.html` when first loaded over HTTPS, and reuses the cached page if it cannot be fetched because the device is offline. Your game progress continues to be saved locally with `localStorage`.
 
-To deploy on GitHub Pages, put **`sw.js` in the same published folder as `QwixxScoreSheet.html`**. Open the published HTML page once while online, allow installation to complete, and then test by turning on Airplane Mode and reopening the Home Screen shortcut.
+To deploy on GitHub Pages, put **`sw.js` in the same published Games folder as all the HTML files**. Open the published HTML page once while online, allow installation to complete, and then test by turning on Airplane Mode and reopening the Home Screen shortcut.
 
 - The Service Worker requires HTTPS (or localhost while developing). Opening the file directly from the Files app via a `file://` URL does not register it.
 - The cached copy is device- and browser-specific and can be removed by clearing website data or browser storage management.
@@ -88,7 +88,7 @@ To deploy on GitHub Pages, put **`sw.js` in the same published folder as `QwixxS
 
 ## Source code guide
 
-All source code is in `QwixxScoreSheet.html`:
+All source code is in `QWIXXScoreSheet.html`:
 
 - **HTML:** Title, template list, New Game button, table container, group borders, Final Score banner, and version footer.
 - **CSS:** Responsive layout, row colors, X marks, locked-cell appearance, banner, scrolling, and touch dimensions.
