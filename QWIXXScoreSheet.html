@@ -349,6 +349,15 @@
         .roll-button { flex-basis: 43px; width: 43px; min-height: 56px; font-size: 11px; }
         .roll-button img { width: 30px; height: 30px; }
       }
+      /* iPad Safari: force black text even for native and disabled buttons.
+         Do not change colored square backgrounds or dice faces. */
+      .cell,
+      .row-score,
+      .scratch-label,
+      .total-label {
+        color: #000000 !important;
+        -webkit-text-fill-color: #000000 !important;
+      }
     </style>
   </head>
   <body>
