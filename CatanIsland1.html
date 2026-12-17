@@ -289,6 +289,74 @@ body{
 
 }
 
+
+/* HAND NAVIGATION: Oversized, finger-friendly arrows over the image corners.
+   Both controls delegate to the existing H-button commit/undo rules. */
+.handNavBtn {
+    position:absolute;
+    bottom:-5%;
+    z-index:1001;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:clamp(96px, 20%, 176px);
+    height:clamp(96px, 14vw, 152px);
+    padding:5px;
+    border:3px solid #172d49;
+    border-radius:12px;
+    background:#fff;
+    color:#172d49;
+    box-shadow:0 3px 8px rgba(0,0,0,0.3);
+    cursor:pointer;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+}
+#previousHandBtn { left:13%; }
+#nextHandBtn { right:13%; }
+.handNavBtn svg {
+    display:block;
+    width:75%;
+    height:75%;
+    fill:currentColor;
+    pointer-events:none;
+}
+.handNavBtn:disabled {
+    opacity:0.4;
+    background:#ddd;
+    cursor:not-allowed;
+    box-shadow:none;
+}
+.handNavBtn:focus-visible {
+    outline:4px solid #ffbf32;
+    outline-offset:2px;
+}
+
+
+/* FINAL SCORE: Match the QWIXX white panel, black text and orange outline.
+   Centered horizontally approximately 60% down over the Catan image. */
+#finalScoreBanner {
+    position:absolute;
+    z-index:1500;
+    left:50%;
+    top:60%;
+    transform:translate(-50%, -50%);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    max-width:calc(100% - 20px);
+    padding:18px 26px;
+    border:8px solid #f28c18;
+    border-radius:16px;
+    background:#fff;
+    color:#000;
+    font-size:clamp(30px, 4vw, 48px);
+    font-weight:900;
+    white-space:nowrap;
+    box-shadow:0 8px 25px #0003;
+    pointer-events:none;
+    font-variant-numeric:tabular-nums;
+}
+
 </style>
 </head>
 
@@ -304,7 +372,29 @@ body{
             New Game
       </button>     
  
-      <div id="versionInfo">Version 2.2 • Last Updated 2026-12-16</div>
+
+    <!-- HAND NAVIGATION: Previous reopens the latest committed hand;
+         Next commits the active hand, exactly like the H buttons. -->
+    <button id="previousHandBtn" class="handNavBtn" type="button"
+            aria-label="Previous hand: reopen the last committed hand"
+            title="Previous hand" disabled>
+        <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+            <path d="M8 24L29 5V16H42V32H29V43Z" />
+        </svg>
+    </button>
+    <button id="nextHandBtn" class="handNavBtn" type="button"
+            aria-label="Next hand: commit the active hand"
+            title="Commit active hand and go to next hand">
+        <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+            <path d="M40 24L19 5V16H6V32H19V43Z" />
+        </svg>
+    </button>
+
+      <!-- Display only after the 15th hand has been committed. -->
+      <div id="finalScoreBanner" role="status" aria-live="polite"
+           aria-atomic="true" aria-hidden="true"></div>
+
+      <div id="versionInfo">Version 3.0 • Last Updated 2026-12-16</div>
 </div>
 
 <script>
@@ -1216,8 +1306,53 @@ function updateAll(){
     updateCurrentHandScore();
 
     updateHands();
+    updateHandNavigation();
+    updateFinalScoreBanner();
 
 }
+
+/* =====================================
+   FINAL SCORE BANNER
+===================================== */
+
+// Uses the same calculateHandTotal() value displayed by the Total button.
+// Undoing H15 or starting a new game removes the banner automatically.
+function updateFinalScoreBanner(){
+    const banner = document.getElementById("finalScoreBanner");
+    const finished = handCommitted[14] === true;
+    banner.style.display = finished ? "flex" : "none";
+    banner.setAttribute("aria-hidden", finished ? "false" : "true");
+    banner.textContent = finished
+        ? "Final Score: " + calculateHandTotal()
+        : "";
+}
+
+/* =====================================
+   PREVIOUS / NEXT ARROW NAVIGATION
+===================================== */
+
+// The next arrow uses the existing H-button handler, so hotspot ownership,
+// commitments, score calculations, saving, and the H15 end condition match.
+// The previous arrow uses the same undo-confirmation and restoration logic
+// as tapping the most recently committed H button.
+function updateHandNavigation(){
+    const previous = document.getElementById("previousHandBtn");
+    const next = document.getElementById("nextHandBtn");
+    previous.disabled = handCommitted.lastIndexOf(true) < 0;
+    next.disabled = currentHand < 1 || currentHand > 15 ||
+                    handCommitted[currentHand - 1];
+}
+
+document.getElementById("nextHandBtn").addEventListener("click", () => {
+    if(currentHand < 1 || currentHand > 15 || handCommitted[currentHand - 1]) return;
+    handButtonClick.call({ id: "H" + currentHand });
+});
+
+document.getElementById("previousHandBtn").addEventListener("click", () => {
+    const last = handCommitted.lastIndexOf(true) + 1;
+    if(last < 1) return;
+    handButtonClick.call({ id: "H" + last });
+});
 
 /* =====================================
    NEW GAME
@@ -1309,14 +1444,13 @@ updateAll();
 
 </script>
 
-
 <script>
-// Shared offline support for every game in this GitHub Pages folder.
+// Shared Games service worker: preserves offline use with the existing sw.js.
 if ("serviceWorker" in navigator && window.isSecureContext) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js", { scope: "./" })
-      .catch(error => console.warn("Offline registration failed:", error));
-  });
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js", { scope: "./" })
+            .catch(error => console.warn("Offline registration failed:", error));
+    });
 }
 </script>
 </body>
