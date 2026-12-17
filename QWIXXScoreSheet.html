@@ -283,6 +283,72 @@
           min-width: 720px;
         }
       }
+
+      /* Users can hide the entire dice area without losing rolls or marks. */
+      .show-dice-control {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 0 4px;
+        font-size: 17px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .show-dice-control input {
+        width: 23px;
+        height: 23px;
+        accent-color: #176fbb;
+      }
+      /* Two white dice sit above yellow and green. Four colors fill the bottom row. */
+      .dice-area { vertical-align: middle; padding: 10px 4px 5px; }
+      .dice-panel {
+        box-sizing: border-box; display: flex; align-items: center;
+        gap: 4px; width: 100%; min-height: 116px;
+        padding: 4px; border: 2px solid #a0a9b6;
+        border-radius: 12px; background: #f1f5fa;
+      }
+      .dice-set {
+        flex: 1 1 auto; min-width: 0; max-width: 425px;
+        display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: repeat(2, auto);
+        gap: 4px;
+      }
+      .die {
+        box-sizing: border-box; min-width: 0; width: 100%; aspect-ratio: 1;
+        border: 2px solid #404c5a; border-radius: 9px;
+        background: white;
+        display: grid; grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr); padding: 8%;
+        box-shadow: 0 2px 3px #1a2d4655;
+      }
+      .die.white-first { grid-column: 2; grid-row: 1; }
+      .die.white-second { grid-column: 3; grid-row: 1; }
+      .die.red { background: #ed6267; grid-column: 1; grid-row: 2; }
+      .die.yellow { background: #f6d94e; grid-column: 2; grid-row: 2; }
+      .die.green { background: #60bd7a; grid-column: 3; grid-row: 2; }
+      .die.blue { background: #68b7eb; grid-column: 4; grid-row: 2; }
+      .pip {
+        width: 48%; aspect-ratio: 1; border-radius: 50%;
+        background: #17212e; place-self: center;
+      }
+      /* Roll button stays left and yields room to the dice. */
+      .roll-button {
+        display: flex; flex-direction: column; align-items: center;
+        justify-content: center; flex: 0 0 48px;
+        width: 48px; min-height: 62px; gap: 0; padding: 2px;
+        border: 2px solid #2170b7; border-radius: 10px;
+        background: white; color: #183c60; font-weight: 800;
+        font-size: 12px; cursor: pointer; touch-action: manipulation;
+      }
+      .roll-button img { width: 35px; height: 35px; object-fit: contain; }
+      .roll-button:active { background: #ddecfb; }
+      .roll-button:focus-visible { outline: 3px solid #0066cc; outline-offset: 2px; }
+      @media (max-width: 700px) {
+        .dice-panel { gap: 3px; padding: 3px; }
+        .dice-set { gap: 3px; }
+        .roll-button { flex-basis: 43px; width: 43px; min-height: 56px; font-size: 11px; }
+        .roll-button img { width: 30px; height: 30px; }
+      }
     </style>
   </head>
   <body>
@@ -297,6 +363,11 @@
           <option value="mixedColor">Mixed Color</option>
           <option value="mixedNumber">Mixed Number</option>
         </select>
+        <!-- UI: Show Dice sits immediately to the right of the template picklist. -->
+        <label class="show-dice-control" for="showDice">
+          <input type="checkbox" id="showDice" checked />
+          Show Dice
+        </label>
       </div>
       <div class="table-wrap">
         <div class="grid-surface">
@@ -418,6 +489,8 @@
           template: "traditional",
           rows: Array.from({ length: 4 }, () => Array(12).fill(false)),
           scratch: [false, false, false, false],
+          dice: [1, 1, 1, 1, 1, 1],
+          showDice: true,
         };
         const gameRows = () => Array.from(grid.querySelectorAll(".game-row"));
         // GAME END: Two marked padlocks or the fourth Scratch mark ends play.
@@ -469,7 +542,14 @@
               if (seenBlank) scratch[i] = false;
               if (!scratch[i]) seenBlank = true;
             }
-            state = { template: obj.template, rows, scratch };
+            // Existing saved scores load even if they predate the dice feature.
+            const dice = Array.isArray(obj.dice) && obj.dice.length === 6 &&
+              obj.dice.every(v => Number.isInteger(v) && v >= 1 && v <= 6)
+              ? obj.dice.slice() : [1, 1, 1, 1, 1, 1];
+            state = {
+              template: obj.template, rows, scratch, dice,
+              showDice: typeof obj.showDice === "boolean" ? obj.showDice : true,
+            };
           } catch (err) {
             console.warn("Unable to restore saved game", err);
           }
@@ -519,10 +599,83 @@
           grid.appendChild(tr);
         }
         // UI: Scratch label, four sequential Scratch buttons, and a -5/X score.
+        // Standard pip positions on a 3-by-3 grid for faces 1 through 6.
+        const pipPositions = {
+          1: [5], 2: [1, 9], 3: [1, 5, 9],
+          4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9],
+        };
+        const diceColors = ["white", "white", "red", "yellow", "green", "blue"];
+
+        // Rejection sampling keeps all six faces equally likely.
+        function randomDieValue() {
+          const bytes = new Uint8Array(1);
+          do {
+            crypto.getRandomValues(bytes);
+          } while (bytes[0] >= 252);
+          return (bytes[0] % 6) + 1;
+        }
+
+        function showDiceFaces() {
+          grid.querySelectorAll(".die").forEach((die, index) => {
+            const face = state.dice[index];
+            die.replaceChildren();
+            die.setAttribute("aria-label", `${diceColors[index]} die: ${face}`);
+            pipPositions[face].forEach((position) => {
+              const pip = document.createElement("span");
+              pip.className = "pip";
+              pip.style.gridColumn = String(((position - 1) % 3) + 1);
+              pip.style.gridRow = String(Math.ceil(position / 3));
+              die.appendChild(pip);
+            });
+          });
+        }
+
+        function rollDice() {
+          state.dice = diceColors.map(randomDieValue);
+          showDiceFaces();
+          save();
+        }
+
+        // Dice share one table cell spanning the Scratch and Total Score rows.
+        function addDiceArea() {
+          const td = document.createElement("td");
+          td.className = "dice-area";
+          td.colSpan = 7;
+          td.rowSpan = 2;
+          const panel = document.createElement("div");
+          panel.className = "dice-panel";
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "roll-button";
+          button.setAttribute("aria-label", "Roll all six dice");
+          const icon = document.createElement("img");
+          icon.src = "RollDiceIcon.png";
+          icon.alt = "";
+          const label = document.createElement("span");
+          label.textContent = "Roll";
+          button.append(icon, label);
+          button.addEventListener("click", rollDice);
+          const dice = document.createElement("div");
+          dice.className = "dice-set";
+          dice.setAttribute("role", "group");
+          dice.setAttribute("aria-label", "Six dice: two white above yellow and green; red, yellow, green, blue below");
+          diceColors.forEach((color, index) => {
+            const die = document.createElement("div");
+            die.className = "die " + (index === 0 ? "white-first" : index === 1 ? "white-second" : color);
+            die.setAttribute("role", "img");
+            dice.appendChild(die);
+          });
+          panel.append(button, dice);
+          td.appendChild(panel);
+          return td;
+        }
+
         function addScratchRow() {
           const tr = document.createElement("tr");
           tr.className = "scratch-row";
-          for (let c = 0; c < 13; c++) {
+          // With dice shown, the first 7 columns are occupied by the merged cell.
+          if (state.showDice) tr.appendChild(addDiceArea());
+          for (let c = state.showDice ? 7 : 0; c < 13; c++) {
             const td = document.createElement("td");
             if (c === 7) {
               const div = document.createElement("div");
@@ -552,7 +705,7 @@
           const tr = document.createElement("tr");
           tr.className = "total-row";
           const td = document.createElement("td");
-          td.colSpan = 12;
+          td.colSpan = state.showDice ? 5 : 12;
           const label = document.createElement("div");
           label.className = "total-label";
           label.textContent = "Total Score";
@@ -731,9 +884,17 @@
           for (let i = 0; i < 4; i++) addGameRow(i);
           addScratchRow();
           addTotalRow();
+          document.getElementById("showDice").checked = state.showDice;
+          showDiceFaces();
           update();
           positionBorders();
         }
+        // The checkbox controls visibility, not dice results or scoring.
+        document.getElementById("showDice").addEventListener("change", (event) => {
+          state.showDice = event.target.checked;
+          render();
+          save();
+        });
         picker.addEventListener("change", () => {
           if (picker.disabled) return;
           state.template = picker.value;
@@ -756,8 +917,8 @@
         render();
 
         // OFFLINE SUPPORT: Register the companion service worker after loading.
-        // The shared worker caches every game page so Home Screen shortcuts reopen offline.
-        // Keep sw.js in this Games folder on your HTTPS host.
+        // It caches this HTML page so the Home Screen shortcut can reopen offline.
+        // Keep sw.js beside QwixxScoreSheet.html on your HTTPS host.
         if ("serviceWorker" in navigator && window.isSecureContext) {
           window.addEventListener("load", () => {
             navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch((error) => {
