@@ -3,788 +3,171 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>Running Score Sheet</title>
-
 <style>
-
-body{
-    font-family:Arial,Helvetica,sans-serif;
-    margin:10px;
-}
-
-.controls{
-    display:flex;
-    gap:10px;
-    flex-wrap:wrap;
-    margin-bottom:10px;
-}
-
-button,
-select{
-    font-size:24px;
-    padding:8px 16px;
-    height:48px;
-    border-radius:6px;
-    border:1px solid #999;
-    background:#f8f8f8;
-}
-
-.newGameButton{
-    background:#fecaca;
-    border:1px solid #cc0000;
-    color:#7f1d1d;
-    font-weight:bold;
-}
-
-#winMode{
-    background:#eef6ff;
-    font-weight:bold;
-}
-
-table{
-    border-collapse:collapse;
-    min-width:max-content;
-}
-
-th,
-td{
-    border:1px solid #ccc;
-    padding:4px;
-    text-align:center;
-    font-size:24px;
-    min-width:100px;
-}
-
-.playerName{
-    width:180px;
-    font-size:24px;
-    border:none;
-    text-align:left;
-}
-
-.scoreInput{
-    width:100px;
-    font-size:24px;
-    text-align:center;
-    box-sizing:border-box;
-}
-
-thead th{
-    position:sticky;
-    top:0;
-    background:#dbeafe;
-    z-index:20;
-}
-
-thead .stickyPlayer{
-    background:#dbeafe;
-    z-index:110;
-    text-align:left;
-    padding-left:10px;
-}
-
-.stickyTotal{
-    position:sticky;
-    left:220px;
-    min-width:100px;
-    background:white;
-    z-index:99;
-}
-
-.stickyAdjust{
-    position:sticky;
-    left:320px;
-    min-width:120px;
-    background:white;
-    z-index:98;
-}
-
-thead .stickyPlayer{
-    background:#dbeafe;
-    z-index:110;
-    text-align:left;
-    padding-left:10px;
-}
-
-thead .stickyTotal{
-    background:#dbeafe;
-    z-index:109;
-    text-align:center;
-}
-
-thead .stickyAdjust{
-    background:#dbeafe;
-    z-index:108;
-    text-align:center;
-}
-.adjustCell{
-    white-space:nowrap;
-}
-
-.roundButton{
-    width:48px;
-    height:48px;
-    border-radius:6px;
-    border:1px solid #999;
-    font-size:28px;
-    font-weight:bold;
-    cursor:pointer;
-}
-
-.plusButton{
-    background:#dcfce7;
-}
-
-.minusButton{
-    background:#fee2e2;
-}
-
-.winner{
-    background:#dcfce7 !important;
-}
-
-.winnerTie{
-    background:#dbeafe !important;
-}
-
-.middle{
-    background:#fef9c3 !important;
-}
-
-.loserTie{
-    background:#fed7aa !important;
-}
-
-.loser{
-    background:#fee2e2 !important;
-}
-
-.deletePlayer{
-    color:red;
-    cursor:pointer;
-    margin-left:8px;
-    font-weight:bold;
-}
-
-.legend{
-    margin-top:15px;
-    text-align:left;
-    font-size:18px;
-}
-
-.footerInfo{
-    margin-top:6px;
-    text-align:left;
-    font-size:14px;
-    color:#666;
-}
-
+  body { font-family: Arial, Helvetica, sans-serif; margin:10px; }
+  .controls { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  button, select { font-size:24px; padding:8px 16px; min-height:48px; border-radius:6px; border:1px solid #999; background:#f8f8f8; }
+  .newGameButton { background:#fecaca; border-color:#cc0000; color:#7f1d1d; font-weight:bold; }
+  #winMode { background:#eef6ff; font-weight:bold; }
+  .tableWrap { overflow:auto; max-width:100%; }
+  table { border-collapse:collapse; min-width:max-content; table-layout:fixed; }
+  th, td { border:1px solid #ccc; padding:4px; text-align:center; font-size:24px; min-width:100px; }
+  /* Player column: original 220px including controls, reduced by 25% to 165px. */
+  .stickyPlayer { position:sticky; left:0; width:165px; min-width:165px; max-width:165px; background:white; z-index:100; text-align:left; }
+  .playerName { width:116px; max-width:calc(100% - 30px); font-size:24px; border:none; text-align:left; }
+  .scoreInput { width:100px; font-size:24px; text-align:center; box-sizing:border-box; }
+  thead th { position:sticky; top:0; background:#dbeafe; z-index:20; }
+  thead .stickyPlayer { z-index:110; background:#dbeafe; padding-left:10px; }
+  /* Requested order: Player, +/-, Total, then hands. */
+  .stickyAdjust { position:sticky; left:165px; min-width:120px; background:white; z-index:99; }
+  .stickyTotal { position:sticky; left:294px; min-width:100px; background:white; z-index:98; }
+  thead .stickyAdjust { background:#dbeafe; z-index:109; }
+  thead .stickyTotal { background:#dbeafe; z-index:108; }
+  .adjustCell { white-space:nowrap; }
+  .roundButton { width:48px; height:48px; padding:0; border-radius:6px; border:1px solid #999; font-size:28px; font-weight:bold; cursor:pointer; }
+  .plusButton { background:#dcfce7; }
+  .minusButton { background:#fee2e2; }
+  .winner { background:#dcfce7 !important; }
+  .winnerTie { background:#dbeafe !important; }
+  .middle { background:#fef9c3 !important; }
+  .loserTie { background:#fed7aa !important; }
+  .loser { background:#fee2e2 !important; }
+  .deletePlayer { color:red; cursor:pointer; margin-left:8px; font-weight:bold; }
+  .legend { margin-top:15px; text-align:left; font-size:18px; }
+  .footerInfo { margin-top:6px; font-size:14px; color:#666; }
+  /* Action row stays at the bottom; new players are inserted before it. */
+  .actionsRow td { background:#f1f5f9; padding:8px; }
+  .actionsRow button { cursor:pointer; font-weight:bold; }
+  .actionsRow .addPlayerCell { text-align:left; position:static; }
+  .actionsRow .addHandCell { text-align:left; padding-left:18px; }
 </style>
 </head>
-
 <body>
-
 <div class="controls">
-
-<button onclick="addPlayer()">Add Player</button>
-
-<button onclick="addHand()">Add Hand</button>
-
-<select id="winMode" onchange="calculate();saveData();">
-<option value="high">Highest Wins</option>
-<option value="low">Lowest Wins</option>
-</select>
-
-<button class="newGameButton" onclick="newGame()">New Game</button>
-
+  <select id="winMode" aria-label="Winner selection" onchange="calculate();saveData();">
+    <option value="high">Highest Wins</option>
+    <option value="low">Lowest Wins</option>
+  </select>
+  <button class="newGameButton" onclick="newGame()">New Game</button>
 </div>
-
-<div style="overflow:auto">
-
-<table id="scoreTable">
-<thead id="tableHead"></thead>
-<tbody id="tableBody"></tbody>
-</table>
-
+<div class="tableWrap">
+  <table id="scoreTable">
+    <thead id="tableHead"></thead>
+    <tbody id="tableBody"></tbody>
+  </table>
 </div>
-
-<div class="legend">
-🟩 Winner | 🟦 Tie for Winner | 🟨 Middle | 🟧 Tie for Last | 🟥 Last Place
-</div>
-
-<div class="footerInfo" id="footerInfo">
-Version 1.0 | Last Updated: 2026-12-14
-</div>
-
+<div class="legend">🟩 Winner | 🟦 Tie for Winner | 🟨 Middle | 🟧 Tie for Last | 🟥 Last Place</div>
+<div class="footerInfo" id="footerInfo">Version 3.0 | Last Updated: 2026-12-16</div>
 <script>
-
-const APP_VERSION="2.0";
-const LAST_UPDATED="2026-12-14";
-
-let data={
-    players:["Player 1","Player 2"],
-    hands:[
-        ["",""]
-    ],
-    winMode:"high"
-};
-
-function saveData(){
-    localStorage.setItem(
-        "runningScoreSheetV2",
-        JSON.stringify(data)
-    );
-}
-
+/* Existing localStorage key retained so saved games load unchanged. */
+const APP_VERSION="3.0";
+const LAST_UPDATED="2026-12-16";
+const STORAGE_KEY="runningScoreSheetV2";
+let data={players:["Player 1","Player 2"],hands:[["",""]],winMode:"high"};
+function saveData(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
 function loadData(){
-
-    const saved =
-        localStorage.getItem(
-            "runningScoreSheetV2"
-        );
-
-    if(saved){
-        data = JSON.parse(saved);
-    }
-
-    if(!data.players || data.players.length===0){
-        data.players=["Player 1","Player 2"];
-    }
-
-    if(!data.hands){
-        data.hands=[];
-    }
-    if(data.hands.length===0){
-
-        const firstHand=[];
-
-        for(
-            let i=0;
-            i<data.players.length;
-            i++
-        ){
-            firstHand.push("");
-        }
-
-    data.hands.push(firstHand);
-    }
-
-    if(!data.winMode){
-        data.winMode="high";
-    }
-
-    document.getElementById("winMode").value =
-        data.winMode;
+  try {const saved=localStorage.getItem(STORAGE_KEY);if(saved)data=JSON.parse(saved);}catch(error){console.warn("Saved data unavailable",error);}
+  if(!Array.isArray(data.players)||!data.players.length)data.players=["Player 1","Player 2"];
+  if(!Array.isArray(data.hands))data.hands=[];
+  if(!data.hands.length)data.hands.push(data.players.map(()=>""));
+  if(!data.winMode)data.winMode="high";
+  document.getElementById("winMode").value=data.winMode;
 }
-
 function addPlayer(){
-
-    data.players.push(
-        "Player " + (data.players.length+1)
-    );
-
-    data.hands.forEach(hand=>{
-        hand.push("");
-    });
-
-    render();
-    saveData();
+  data.players.push("Player "+(data.players.length+1));
+  data.hands.forEach(hand=>hand.push(""));render();saveData();
 }
-
 function deletePlayer(index){
-
-    if(data.players.length<=1){
-        alert(
-            "At least one player must remain."
-        );
-        return;
-    }
-
-    if(
-        !confirm(
-            `Delete ${data.players[index]} and all scores?`
-        )
-    ){
-        return;
-    }
-
-    data.players.splice(index,1);
-
-    data.hands.forEach(hand=>{
-        hand.splice(index,1);
-    });
-
-    render();
-    saveData();
+  if(data.players.length<=1){alert("At least one player must remain.");return;}
+  if(!confirm(`Delete ${data.players[index]} and all scores?`))return;
+  data.players.splice(index,1);data.hands.forEach(hand=>hand.splice(index,1));render();saveData();
 }
-
 function addHand(){
-
-    const hand=[];
-
-    for(
-        let i=0;
-        i<data.players.length;
-        i++
-    ){
-        hand.push("");
-    }
-
-    data.hands.unshift(hand);
-
-    render();
-    saveData();
+  data.hands.unshift(data.players.map(()=>""));render();saveData();
 }
-
 function deleteHand(index){
-
-    const handNumber =
-        data.hands.length - index;
-
-    if(
-        !confirm(
-            `Delete Hand ${handNumber}?`
-        )
-    ){
-        return;
-    }
-
-    data.hands.splice(index,1);
-
-    render();
-    saveData();
+  if(!confirm(`Delete Hand ${data.hands.length-index}?`))return;
+  data.hands.splice(index,1);render();saveData();
 }
-
 function newGame(){
-
-    if(
-        !confirm(
-            "Start a new game?\n\nAll hands and scores will be removed.\nPlayer names and settings will remain."
-        )
-    ){
-        return;
-    }
-
-    const firstHand=[];
-
-    for(
-        let i=0;
-        i<data.players.length;
-        i++
-    ){
-        firstHand.push("");
-    }
-
-    data.hands=[firstHand];
-
-    render();
-    saveData();
+  if(!confirm("Start a new game?\n\nAll hands and scores will be removed.\nPlayer names and settings will remain."))return;
+  data.hands=[data.players.map(()=>"")];render();saveData();
 }
-
-function updatePlayerName(
-    index,
-    value
-){
-
-    value=value.trim();
-
-    if(value===""){
-        value=`Player ${index+1}`;
-    }
-
-    data.players[index]=value;
-
-    saveData();
-}
-
-function updateScore(
-    playerIndex,
-    handIndex,
-    value
-){
-
-    data.hands[handIndex][playerIndex]=value;
-
-    calculate();
-    saveData();
-}
-function render(){
-
-    renderHeader();
-    renderPlayers();
-    calculate();
-}
-
+function updatePlayerName(index,value){data.players[index]=value.trim()||`Player ${index+1}`;saveData();}
+function updateScore(playerIndex,handIndex,value){data.hands[handIndex][playerIndex]=value;calculate();saveData();}
+function escapeHtml(text){return String(text).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
+function render(){renderHeader();renderPlayers();calculate();}
 function renderHeader(){
-
-    const head =
-        document.getElementById(
-            "tableHead"
-        );
-
-    let html="<tr>";
-
-    html +=
-        '<th class="stickyPlayer">Player</th>';
-
-    html +=
-        '<th class="stickyTotal">Total</th>';
-
-    html +=
-        '<th class="stickyAdjust">+/-</th>';
-
-    data.hands.forEach((hand,index)=>{
-
-        const handNumber =
-            data.hands.length - index;
-
-        html += `
-        <th>
-            ${handNumber}
-            <span
-                class="deletePlayer"
-                onclick="deleteHand(${index})">
-                ✖
-            </span>
-        </th>
-        `;
-
-    });
-
-    html += "</tr>";
-
-    head.innerHTML = html;
+  let html='<tr><th class="stickyPlayer">Player</th><th class="stickyAdjust">+/-</th><th class="stickyTotal">Total</th>';
+  data.hands.forEach((hand,index)=>{
+    html+=`<th>${data.hands.length-index} <span class="deletePlayer" onclick="deleteHand(${index})">✖</span></th>`;
+  });
+  document.getElementById("tableHead").innerHTML=html+"</tr>";
 }
-
 function renderPlayers(){
-
-    const body =
-        document.getElementById(
-            "tableBody"
-        );
-
-    let html="";
-
-    data.players.forEach(
-        (player,playerIndex)=>{
-
-        html += "<tr>";
-
-        html += `
-        <td class="stickyPlayer">
-
-            <input
-                class="playerName"
-                value="${escapeHtml(player)}"
-                onclick="this.select()"
-                onfocus="this.select()"
-                onchange="
-                    updatePlayerName(
-                        ${playerIndex},
-                        this.value
-                    );
-                ">
-
-            <span
-                class="deletePlayer"
-                onclick="
-                    deletePlayer(
-                        ${playerIndex}
-                    );
-                ">
-                ✖
-            </span>
-
-        </td>
-        `;
-
-        html += `
-        <td
-            id="total_${playerIndex}"
-            class="stickyTotal">
-            0
-        </td>
-        `;
-
-        html += `
-        <td class="stickyAdjust adjustCell">
-
-            <button
-                class="roundButton plusButton"
-                onclick="adjustCurrentRound(${playerIndex},1)">
-                +
-            </button>
-
-            <button
-                class="roundButton minusButton"
-                onclick="adjustCurrentRound(${playerIndex},-1)">
-                -
-            </button>
-
-        </td>
-        `;
-
-        data.hands.forEach(
-            (hand,handIndex)=>{
-
-            let value =
-                hand[playerIndex];
-
-            if(value===""){
-                value="---";
-            }
-
-            html += `
-            <td>
-
-                <input
-                    class="scoreInput"
-                    type="tel"
-                    inputmode="numeric"
-                    value="${value}"
-
-                    onfocus="
-                        if(this.value==='---'){
-                            this.value='';
-                        }
-                        this.select();
-                    "
-                    
-                    onclick="this.select();"
-
-                    onblur="
-                        if(this.value===''){
-                            this.value='---';
-                        }
-                    "
-
-                    oninput="
-                        updateScore(
-                            ${playerIndex},
-                            ${handIndex},
-                            this.value==='---'
-                                ? ''
-                                : this.value
-                        );
-                    ">
-
-            </td>
-            `;
-
-        });
-
-        html += "</tr>";
-
+  let html="";
+  data.players.forEach((player,playerIndex)=>{
+    html+=`<tr>
+      <td class="stickyPlayer"><input class="playerName" value="${escapeHtml(player)}" onclick="this.select()" onfocus="this.select()" onchange="updatePlayerName(${playerIndex},this.value)"><span class="deletePlayer" onclick="deletePlayer(${playerIndex})">✖</span></td>
+      <td class="stickyAdjust adjustCell"><button class="roundButton plusButton" onclick="adjustCurrentRound(${playerIndex},1)">+</button><button class="roundButton minusButton" onclick="adjustCurrentRound(${playerIndex},-1)">−</button></td>
+      <td id="total_${playerIndex}" class="stickyTotal">0</td>`;
+    data.hands.forEach((hand,handIndex)=>{
+      const value=hand[playerIndex]===""?"---":String(hand[playerIndex]);
+      html+=`<td><input class="scoreInput" type="tel" inputmode="numeric" value="${escapeHtml(value)}" onfocus="if(this.value==='---')this.value='';this.select()" onclick="this.select()" onblur="if(this.value==='')this.value='---'" oninput="updateScore(${playerIndex},${handIndex},this.value==='---'?'':this.value)"></td>`;
     });
-
-    body.innerHTML = html;
+    html+="</tr>";
+  });
+  /* Two merged cells: Player +/- and Total plus all current hands. */
+  html+=`<tr class="actionsRow">
+    <td class="addPlayerCell" colspan="2"><button type="button" onclick="addPlayer()">Add Player</button></td>
+    <td class="addHandCell" colspan="${data.hands.length+1}"><button type="button" onclick="addHand()">Add Hand</button></td>
+  </tr>`;
+  document.getElementById("tableBody").innerHTML=html;
 }
-
-function adjustCurrentRound(
-    playerIndex,
-    amount
-){
-
-    if(data.hands.length===0){
-        return;
-    }
-
-    const currentHand = 0;
-
-    let value =
-        parseInt(
-            data.hands[currentHand][playerIndex]
-        );
-
-    if(isNaN(value)){
-        value = 0;
-    }
-
-    value += amount;
-
-    data.hands[currentHand][playerIndex] =
-        String(value);
-
-    render();
-
-    saveData();
+function adjustCurrentRound(playerIndex,amount){
+  if(!data.hands.length)return;
+  let value=parseInt(data.hands[0][playerIndex],10);
+  if(isNaN(value))value=0;
+  data.hands[0][playerIndex]=String(value+amount);render();saveData();
 }
-
 function calculate(){
-
-    data.winMode =
-        document.getElementById(
-            "winMode"
-        ).value;
-
-    const totals=[];
-
-    data.players.forEach(
-        (player,playerIndex)=>{
-
-        let total=0;
-
-        data.hands.forEach(hand=>{
-
-            const value =
-                parseInt(
-                    hand[playerIndex]
-                );
-
-            if(!isNaN(value)){
-                total += value;
-            }
-
-        });
-
-        totals.push(total);
-
-        const td =
-            document.getElementById(
-                `total_${playerIndex}`
-            );
-
-        if(td){
-            td.textContent = total;
-        }
-
-    });
-
-    applyColors(totals);
+  data.winMode=document.getElementById("winMode").value;
+  const totals=data.players.map((player,playerIndex)=>{
+    const total=data.hands.reduce((sum,hand)=>{
+      const value=parseInt(hand[playerIndex],10);return sum+(Number.isNaN(value)?0:value);
+    },0);
+    const td=document.getElementById(`total_${playerIndex}`);if(td)td.textContent=total;
+    return total;
+  });
+  applyColors(totals);
 }
 function applyColors(totals){
-
-    document
-        .querySelectorAll('[id^="total_"]')
-        .forEach(td=>{
-            td.className="stickyTotal";
-        });
-
-    if(totals.length===0){
-        return;
+  document.querySelectorAll('[id^="total_"]').forEach(td=>td.className="stickyTotal");
+  if(!totals.length)return;
+  const high=Math.max(...totals),low=Math.min(...totals);
+  const highCount=totals.filter(t=>t===high).length,lowCount=totals.filter(t=>t===low).length;
+  totals.forEach((score,index)=>{
+    const td=document.getElementById(`total_${index}`);if(!td)return;
+    if(data.winMode==="high"){
+      if(score===high)td.classList.add(highCount>1?"winnerTie":"winner");
+      else if(score===low)td.classList.add(lowCount>1?"loserTie":"loser");
+      else td.classList.add("middle");
+    }else{
+      if(score===low)td.classList.add(lowCount>1?"winnerTie":"winner");
+      else if(score===high)td.classList.add(highCount>1?"loserTie":"loser");
+      else td.classList.add("middle");
     }
-
-    const high = Math.max(...totals);
-    const low = Math.min(...totals);
-
-    const highCount =
-        totals.filter(
-            t => t === high
-        ).length;
-
-    const lowCount =
-        totals.filter(
-            t => t === low
-        ).length;
-
-    totals.forEach((score,index)=>{
-
-        const td =
-            document.getElementById(
-                `total_${index}`
-            );
-
-        if(!td) return;
-
-        if(data.winMode==="high"){
-
-            if(score===high){
-
-                td.classList.add(
-                    highCount > 1
-                    ? "winnerTie"
-                    : "winner"
-                );
-
-            }
-            else if(score===low){
-
-                td.classList.add(
-                    lowCount > 1
-                    ? "loserTie"
-                    : "loser"
-                );
-
-            }
-            else{
-
-                td.classList.add(
-                    "middle"
-                );
-
-            }
-
-        }
-        else{
-
-            if(score===low){
-
-                td.classList.add(
-                    lowCount > 1
-                    ? "winnerTie"
-                    : "winner"
-                );
-
-            }
-            else if(score===high){
-
-                td.classList.add(
-                    highCount > 1
-                    ? "loserTie"
-                    : "loser"
-                );
-
-            }
-            else{
-
-                td.classList.add(
-                    "middle"
-                );
-
-            }
-
-        }
-
-    });
-
-}
-
-function escapeHtml(text){
-
-    return String(text)
-        .replace(/&/g,"&amp;")
-        .replace(/</g,"&lt;")
-        .replace(/>/g,"&gt;")
-        .replace(/"/g,"&quot;")
-        .replace(/'/g,"&#039;");
-
-}
-
-function initialize(){
-
-    loadData();
-
-    document.getElementById(
-        "footerInfo"
-    ).textContent =
-        `Version ${APP_VERSION} | Last Updated: ${LAST_UPDATED}`;
-
-    render();
-}
-
-initialize();
-
-</script>
-
-
-<script>
-// Shared offline support for every game in this GitHub Pages folder.
-if ("serviceWorker" in navigator && window.isSecureContext) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js", { scope: "./" })
-      .catch(error => console.warn("Offline registration failed:", error));
   });
+}
+function initialize(){
+  loadData();document.getElementById("footerInfo").textContent=`Version ${APP_VERSION} | Last Updated: ${LAST_UPDATED}`;render();
+}
+initialize();
+</script>
+<script>
+if("serviceWorker" in navigator && window.isSecureContext){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(error=>console.warn("Offline registration failed",error)));
 }
 </script>
 </body>
