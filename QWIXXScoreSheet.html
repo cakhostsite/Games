@@ -1,418 +1,760 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>QWIXX Score Sheet</title>
-<style>
-  :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color-scheme:light}
-  *{box-sizing:border-box}
-  body{margin:0;padding:clamp(14px,3vw,28px) max(10px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:linear-gradient(180deg,#e9f0f8 0%,#f8fafc 62%);color:#17212e;min-height:100vh}
-  main{max-width:1160px;margin:auto;padding:clamp(12px,2.5vw,28px);background:#ffffff;border:1px solid #e0e7ef;border-radius:18px;box-shadow:0 8px 28px rgba(27,49,76,.08)}
-  h1{text-align:center;margin:0 0 20px;font-size:clamp(25px,4vw,36px);letter-spacing:.02em;color:#172c49}
-  .toolbar{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:22px}
-  button,select{font:inherit;-webkit-appearance:none;appearance:none}
-  #newGame{background:#bc2939;color:white;border:0;border-radius:10px;padding:12px 22px;font-weight:700;cursor:pointer;min-height:48px;box-shadow:0 3px 8px rgba(168,29,48,.2)}
-  #newGame:active{background:#98202d}
-  label{font-weight:700}
-  select{border:1px solid #a4adbb;border-radius:9px;background:#fff;padding:11px 34px 11px 12px;min-height:48px;font-size:16px;background-image:linear-gradient(45deg,transparent 50%,#46566a 50%),linear-gradient(135deg,#46566a 50%,transparent 50%);background-position:calc(100% - 18px) 48%,calc(100% - 13px) 48%;background-size:5px 5px;background-repeat:no-repeat}
-  #template:disabled{background-color:#e9edf3;color:#667180;opacity:.7;cursor:not-allowed}
-  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding:7px 3px 12px;border-radius:11px;scrollbar-width:thin}
-  .grid-surface{position:relative;width:100%;min-width:680px}
-  .group-border{position:absolute;box-sizing:border-box;border:3px solid #263747;border-radius:9px;pointer-events:none;z-index:2}
-  table{border-collapse:separate;border-spacing:4px;width:100%;min-width:680px;table-layout:fixed}
-  /* Column 13 is 150% as wide as each of columns 1-12. */
-  col.normal-column{width:7.4074074%}
-  col.score-width-column{width:11.1111112%}
-  td{padding:0}
-  .scratch-row td{padding-top:18px}
-  .total-label{height:clamp(48px,6vw,78px);display:flex;align-items:center;justify-content:flex-end;text-align:right;padding-right:12px;font-weight:700;white-space:nowrap;font-size:clamp(11px,1.7vw,18px)}
-  .total-score{font-weight:900}
-  .row-score{height:clamp(48px,6vw,78px);display:grid;place-items:center;border:2px solid #a0a9b6;border-radius:6px;background:#eef1f5;color:#202b39;font-weight:800;font-size:clamp(15px,2vw,24px)}
-  .cell{position:relative;width:100%;height:clamp(48px,6vw,78px);border:2px solid rgba(0,0,0,.32);border-radius:6px;display:grid;place-items:center;cursor:pointer;font-size:clamp(15px,2.1vw,25px);font-weight:800;isolation:isolate;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-  .scratch-label{height:clamp(48px,6vw,78px);display:grid;place-items:center;font-weight:700;font-size:clamp(12px,1.7vw,18px);color:#263747}
-  .cell.scratch-cell{background:#f1f3f6;color:#17212e}
-  .cell:disabled{cursor:not-allowed}
-  .cell.locked:not(.marked){filter:brightness(.78);opacity:.68}
-  #newGame:focus-visible,select:focus-visible{outline:3px solid #295d9a;outline-offset:3px}
-  .cell:focus-visible{outline:4px solid #101820;outline-offset:2px}
-  .cell.red{background:#ed6267;color:#151515}
-  .cell.yellow{background:#f6d94e;color:#151515}
-  .cell.green{background:#60bd7a;color:#151515}
-  .cell.blue{background:#68b7eb;color:#151515}
-  .cell.marked::before,.cell.marked::after{content:"";position:absolute;left:5%;top:50%;width:90%;height:3px;background:#17212e;border-radius:3px;z-index:2;pointer-events:none}
-  .cell.marked::before{transform:rotate(45deg)}
-  .cell.marked::after{transform:rotate(-45deg)}
-  .lock-icon{width:55%;max-width:34px;display:block;pointer-events:none}
-
-  @media(max-width:700px){
-    body{padding:10px 6px 24px}
-    main{padding:12px 6px;border-radius:12px}
-    h1{margin-bottom:14px}
-    .toolbar{gap:8px 10px;margin-bottom:14px}
-    label{font-size:15px}
-    #newGame{padding:10px 16px}
-    .grid-surface,table{min-width:740px}
-    table{border-spacing:3px}
-    .cell{border-width:1.5px;font-size:19px}
-    .row-score{font-size:20px}
-  }
-  @media(max-width:390px){
-    .toolbar{justify-content:space-around}
-    .grid-surface,table{min-width:720px}
-  }
-  @media(prefers-reduced-motion:no-preference){#newGame{transition:background-color .15s ease}}
-
-  .version-info{margin-top:14px;text-align:right;color:#697789;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
-</style>
-</head>
-<body>
-<main>
-  <h1>QWIXX Score Sheet</h1>
-  <div class="toolbar">
-    <button id="newGame" type="button">New Game</button>
-    <label for="template">Template:</label>
-    <select id="template">
-      <option value="traditional">Traditional</option>
-      <option value="mixedColor">Mixed Color</option>
-      <option value="mixedNumber">Mixed Number</option>
-    </select>
-  </div>
-  <div class="table-wrap"><div class="grid-surface"><table aria-label="QWIXX score grid"><colgroup><col class="normal-column"><col class="normal-column"><col class="normal-column"><col class="normal-column"><col class="normal-column"><col class="normal-column"><col class="normal-column"><col class="normal-column"><col class="normal-column"><col class="normal-column"><col class="normal-column"><col class="normal-column"><col class="score-width-column"></colgroup><tbody id="grid"></tbody></table><div id="mainBorder" class="group-border" aria-hidden="true"></div><div id="specialBorder" class="group-border" aria-hidden="true"></div></div></div>
-  <footer class="version-info">Version 1.0 &nbsp;|&nbsp; Last updated: December 16, 2026</footer>
-</main>
-<script>
-(() => {
-  'use strict';
-  const grid = document.getElementById('grid');
-  const picker = document.getElementById('template');
-  const newGame = document.getElementById('newGame');
-  const storageKey = 'qwixx-score-sheet-v1';
-  const colors = ['red', 'yellow', 'green', 'blue'];
-  const ascending = Array.from({length:11}, (_,i) => i+2);
-  const descending = [...ascending].reverse();
-  // Temporary template examples. Replace these arrays after layouts are specified.
-  const templates = {
-    traditional: {
-      colors: ['red','yellow','green','blue'],
-      numbers: [ascending, ascending, descending, descending]
-    },
-    mixedColor: {
-      colors: ['yellow','red','blue','green'],
-      numbers: [ascending, ascending, descending, descending],
-      cellColors: [
-        ['yellow','yellow','yellow','blue','blue','blue','green','green','green','red','red','red'],
-        ['red','red','green','green','green','green','blue','blue','yellow','yellow','yellow','yellow'],
-        ['blue','blue','blue','yellow','yellow','yellow','red','red','red','green','green','green'],
-        ['green','green','red','red','red','red','yellow','yellow','blue','blue','blue','blue']
-      ]
-    },
-    mixedNumber: {
-      colors: ['red','yellow','green','blue'],
-      numbers: [
-        [10,6,2,8,3,4,12,5,9,7,11],
-        [9,12,4,6,7,2,5,8,11,3,10],
-        [8,2,10,12,6,9,7,4,5,11,3],
-        [5,7,11,9,12,3,8,10,2,6,4]
-      ]
-    }
-  };
-  const lockSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 56" aria-hidden="true"><path d="M12 24V16a12 12 0 0 1 24 0v8" fill="none" stroke="#17212e" stroke-width="7" stroke-linecap="round"/><rect x="5" y="23" width="38" height="30" rx="5" fill="#e9eef5" stroke="#17212e" stroke-width="4"/><circle cx="24" cy="36" r="4" fill="#17212e"/><path d="M24 39v6" stroke="#17212e" stroke-width="4" stroke-linecap="round"/></svg>';
-  const lockSrc = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(lockSvg);
-  function saveGameState() {
-    const gameRows = Array.from(grid.querySelectorAll('tr')).slice(0, 4);
-    if (gameRows.length !== 4) return;
-    const state = {
-      template: picker.value,
-      rows: gameRows.map(row => Array.from(row.querySelectorAll('.cell')).slice(0, 11)
-        .map(cell => cell.classList.contains('marked'))),
-      scratch: Array.from(grid.querySelectorAll('.scratch-cell'))
-        .map(cell => cell.classList.contains('marked'))
-    };
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(state));
-    } catch (error) {
-      console.warn('Could not save QWIXX game to local storage:', error);
-    }
-  }
-  function restoreGameState() {
-    let state;
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (!saved) return;
-      state = JSON.parse(saved);
-    } catch (error) {
-      console.warn('Could not read saved QWIXX game:', error);
-      return;
-    }
-    if (!state || !Object.prototype.hasOwnProperty.call(templates, state.template)
-        || !Array.isArray(state.rows) || state.rows.length !== 4
-        || !state.rows.every(row => Array.isArray(row) && row.length === 11
-          && row.every(marked => typeof marked === 'boolean'))
-        || !Array.isArray(state.scratch) || state.scratch.length !== 4
-        || !state.scratch.every(marked => typeof marked === 'boolean')) return;
-
-    picker.value = state.template;
-    render();
-    const design = templates[picker.value];
-    const gameRows = Array.from(grid.querySelectorAll('tr')).slice(0, 4);
-    gameRows.forEach((row, rowIndex) => {
-      const cells = row.querySelectorAll('.cell');
-      state.rows[rowIndex].forEach((marked, col) => {
-        cells[col].classList.toggle('marked', marked);
-        const color = design.cellColors ? design.cellColors[rowIndex][col] : design.colors[rowIndex];
-        updateCellDisplay(cells[col], color, String(design.numbers[rowIndex][col]));
-      });
-      const padlockMarked = state.rows[rowIndex][10];
-      cells[11].classList.toggle('marked', padlockMarked);
-      const padlockColor = design.cellColors ? design.cellColors[rowIndex][11] : design.colors[rowIndex];
-      updateCellDisplay(cells[11], padlockColor, 'padlock');
-    });
-    const scratchCells = grid.querySelectorAll('.scratch-cell');
-    // A valid scratch sequence is a series of X marks followed by blanks.
-    let previousBlank = false;
-    state.scratch.forEach((marked, index) => {
-      if (!marked) previousBlank = true;
-      if (marked && !previousBlank) scratchCells[index].classList.add('marked');
-    });
-    gameRows.forEach(updateRowScore);
-    updateAllRowLocks();
-    updateScratchLocks(grid.querySelector('.scratch-row'));
-    updateTemplateLock();
-    updateTotalScore();
-  }
-  function updateTemplateLock() {
-    const hasAnyX = grid.querySelector('.cell.marked') !== null;
-    picker.disabled = hasAnyX;
-    picker.title = hasAnyX ? 'Start a new game or remove all X marks to change templates' : '';
-  }
-  function updateTotalScore() {
-    const totalCell = grid.querySelector('.total-score');
-    if (!totalCell) return;
-    const allScores = grid.querySelectorAll('.row-score:not(.total-score)');
-    const total = Array.from(allScores).reduce((sum, cell) => sum + Number(cell.textContent), 0);
-    totalCell.textContent = String(total);
-    totalCell.setAttribute('aria-label', `Total score: ${total}`);
-  }
-  function addTotalRow() {
-    const tr = document.createElement('tr');
-    tr.className = 'total-row';
-
-    const labelTd = document.createElement('td');
-    labelTd.colSpan = 12;
-    const label = document.createElement('div');
-    label.className = 'total-label';
-    label.textContent = 'Total Score';
-    labelTd.appendChild(label);
-    tr.appendChild(labelTd);
-
-    const scoreTd = document.createElement('td');
-    const total = document.createElement('div');
-    total.className = 'row-score total-score';
-    total.setAttribute('aria-live', 'polite');
-    total.textContent = '0';
-    scoreTd.appendChild(total);
-    tr.appendChild(scoreTd);
-
-    grid.appendChild(tr);
-    updateTotalScore();
-  }
-  function updateRowScore(row) {
-    const count = row.querySelectorAll('.cell.marked').length;
-    const total = count * (count + 1) / 2;
-    const score = row.querySelector('.row-score');
-    score.textContent = String(total);
-    score.setAttribute('aria-label', `Row score: ${total} points from ${count} crossed-out cells`);
-    updateTotalScore();
-    updateTemplateLock();
-  }
-  function isGameFinished() {
-    const scratchCells = grid.querySelectorAll('.scratch-cell');
-    return scratchCells.length === 4 && scratchCells[3].classList.contains('marked');
-  }
-  function hasTwoClosedRows() {
-    const gameRows = Array.from(grid.querySelectorAll('tr')).slice(0, 4);
-    return gameRows.filter(row => {
-      const cells = row.querySelectorAll('.cell');
-      return cells.length === 12 && cells[10].classList.contains('marked') && cells[11].classList.contains('marked');
-    }).length >= 2;
-  }
-  function updateAllRowLocks() {
-    Array.from(grid.querySelectorAll('tr')).slice(0, 4).forEach(updateRowLocks);
-  }
-  function updateRowLocks(row) {
-    const cells = Array.from(row.querySelectorAll('.cell'));
-    // The automatically marked padlock never blocks undoing column 11.
-    let rightmostX = -1;
-    for (let index = 0; index <= 10; index++) {
-      if (cells[index].classList.contains('marked')) rightmostX = index;
-    }
-    const earlierXCount = cells.slice(0, 10).filter(cell => cell.classList.contains('marked')).length;
-    const twoRowsClosed = hasTwoClosedRows();
-    const scratchFinished = isGameFinished();
-    cells.forEach((cell, index) => {
-      const behindX = index < rightmostX;
-      const needsFive = index === 10 && earlierXCount < 5 && !cell.classList.contains('marked');
-      // After two rows close, only their marked column 11 cells can be undone.
-      const canUndoClosure = index === 10 && cell.classList.contains('marked');
-      const locked = scratchFinished || (twoRowsClosed ? !canUndoClosure : index === 11 || behindX || needsFive);
-      cell.disabled = locked;
-      cell.classList.toggle('locked', locked);
-      cell.title = scratchFinished ? 'Game finished: remove Scratch 4 to continue'
-        : twoRowsClosed ? (canUndoClosure ? 'Tap to undo this row closure' : 'Two rows closed: undo a marked column 11 to continue')
-        : index === 11 ? 'Padlock is marked automatically with column 11'
-        : needsFive ? 'Requires 5 crossed-out cells in columns 1 through 10'
-        : behindX ? 'Locked: a cell to the right is crossed out' : '';
-    });
-  }
-  function updateCellDisplay(cell, color, description) {
-    const marked = cell.classList.contains('marked');
-    cell.setAttribute('aria-pressed', String(marked));
-    cell.setAttribute('aria-label', `${color} cell, ${description}, ${marked ? 'crossed out' : 'not crossed out'}`);
-  }
-  function addScratchRow() {
-    const tr = document.createElement('tr');
-    tr.className = 'scratch-row';
-    for (let col = 0; col < 13; col++) {
-      const td = document.createElement('td');
-      if (col === 7) {
-        const label = document.createElement('div');
-        label.className = 'scratch-label';
-        label.textContent = 'Scratch';
-        td.appendChild(label);
-      } else if (col >= 8 && col <= 11) {
-        const scratchIndex = col - 8;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'cell scratch-cell';
-        btn.setAttribute('aria-label', `Scratch ${scratchIndex + 1}, not marked`);
-        btn.setAttribute('aria-pressed', 'false');
-        btn.addEventListener('click', () => {
-          btn.classList.toggle('marked');
-          updateScratchLocks(tr);
-          updateAllRowLocks();
-          saveGameState();
-        });
-        td.appendChild(btn);
-      } else if (col === 12) {
-        const score = document.createElement('div');
-        score.className = 'row-score scratch-score';
-        score.textContent = '0';
-        score.setAttribute('aria-label', 'Scratch score: 0');
-        td.appendChild(score);
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>QWIXX Score Sheet</title>
+    <style>
+      /* LAYOUT: Responsive page with touch-friendly controls on iPad and iPhone. */
+      :root {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+        color-scheme: light;
       }
-      tr.appendChild(td);
-    }
-    grid.appendChild(tr);
-    updateScratchLocks(tr);
-  }
-  function updateScratchLocks(row) {
-    const cells = Array.from(row.querySelectorAll('.scratch-cell'));
-    const firstUnmarked = cells.findIndex(cell => !cell.classList.contains('marked'));
-    cells.forEach((cell, index) => {
-      const marked = cell.classList.contains('marked');
-      // Permit undoing only the most recently crossed-out square.
-      const canUndo = marked && (index === cells.length - 1 || !cells[index + 1].classList.contains('marked'));
-      const disabled = isGameFinished() ? index !== 3
-        : hasTwoClosedRows() ? true
-        : (marked ? !canUndo : index !== firstUnmarked);
-      cell.disabled = disabled;
-      cell.classList.toggle('locked', disabled);
-      cell.setAttribute('aria-pressed', String(marked));
-      cell.setAttribute('aria-label', `Scratch ${index + 1}, ${marked ? 'crossed out' : 'not crossed out'}${disabled ? ', locked' : ''}`);
-    });
-    const score = row.querySelector('.scratch-score');
-    const total = -5 * cells.filter(cell => cell.classList.contains('marked')).length;
-    score.textContent = String(total);
-    score.setAttribute('aria-label', `Scratch score: ${total}`);
-    updateTotalScore();
-    updateTemplateLock();
-  }
-  function positionGroupBorders() {
-    const surface = document.querySelector('.grid-surface');
-    const rows = Array.from(grid.querySelectorAll('tr')).slice(0, 4);
-    if (rows.length !== 4) return;
-    const surfaceRect = surface.getBoundingClientRect();
-    function frame(borderId, firstColumn, lastColumn) {
-      const first = rows[0].cells[firstColumn].getBoundingClientRect();
-      const last = rows[3].cells[lastColumn].getBoundingClientRect();
-      const border = document.getElementById(borderId);
-      const margin = 3;
-      border.style.left = `${first.left - surfaceRect.left - margin}px`;
-      border.style.top = `${first.top - surfaceRect.top - margin}px`;
-      border.style.width = `${last.right - first.left + 2 * margin}px`;
-      border.style.height = `${last.bottom - first.top + 2 * margin}px`;
-    }
-    frame('mainBorder', 0, 9);   // Rows 1-4, columns 1-10.
-    frame('specialBorder', 10, 11); // Rows 1-4, columns 11-12.
-  }
-  function render() {
-    const design = templates[picker.value] || templates.traditional;
-    grid.replaceChildren();
-    design.colors.forEach((color,rowIndex) => {
-      const tr = document.createElement('tr');
-      for (let col=0;col<12;col++) {
-        const cellColor = design.cellColors ? design.cellColors[rowIndex][col] : color;
-        const td = document.createElement('td');
-          if (col === 11) td.className = 'lock-column';
-        const btn = document.createElement('button');
-        btn.type='button';
-        btn.className='cell '+cellColor;
-        const isLock = col===11;
-        const description = isLock ? 'padlock' : String(design.numbers[rowIndex][col]);
-        btn.setAttribute('aria-label', `${cellColor} cell, ${description}, not crossed out`);
-        btn.setAttribute('aria-pressed','false');
-        if (isLock) {
-          const icon = document.createElement('img');
-          icon.className='lock-icon'; icon.src=lockSrc; icon.alt='Padlock';
-          btn.appendChild(icon);
-        } else {
-          btn.textContent=description;
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        padding: clamp(12px, 3vw, 28px);
+        background: linear-gradient(180deg, #eaf1f8, #f8fafc 65%);
+        color: #17212e;
+      }
+      main {
+        max-width: 1160px;
+        margin: auto;
+        padding: clamp(12px, 2.5vw, 28px);
+        background: #fff;
+        border: 1px solid #e0e7ef;
+        border-radius: 16px;
+        box-shadow: 0 8px 28px #1b314c14;
+      }
+      h1 {
+        text-align: center;
+        margin: 0 0 20px;
+        font-size: clamp(25px, 4vw, 36px);
+        color: #172c49;
+        letter-spacing: 0.02em;
+      }
+      .toolbar {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+      button,
+      select {
+        font: inherit;
+      }
+      #newGame {
+        background: #bc2939;
+        color: #fff;
+        border: 0;
+        border-radius: 10px;
+        padding: 12px 22px;
+        font-weight: 700;
+        min-height: 48px;
+        cursor: pointer;
+      }
+      #newGame:active {
+        background: #98202d;
+      }
+      .toolbar label {
+        font-weight: 700;
+      }
+      select {
+        min-height: 48px;
+        font-size: 16px;
+        border: 1px solid #a4adbb;
+        border-radius: 9px;
+        background: #fff;
+        padding: 10px 12px;
+      }
+      select:disabled {
+        background: #e9edf3;
+        color: #667180;
+        opacity: 0.7;
+        cursor: not-allowed;
+      }
+      /* On narrow screens, preserve tappable cell sizes by scrolling the grid. */
+      .table-wrap {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 7px 4px 12px;
+        scrollbar-width: thin;
+      }
+      .grid-surface {
+        position: relative;
+        min-width: 680px;
+        width: 100%;
+      }
+      table {
+        border-collapse: separate;
+        border-spacing: 4px;
+        width: 100%;
+        min-width: 680px;
+        table-layout: fixed;
+      }
+      col.num {
+        width: 7.4074074%;
+      }
+      col.score {
+        width: 11.1111112%;
+      }
+      td {
+        padding: 0;
+      }
+      .scratch-row td {
+        padding-top: 18px;
+      }
+      .cell,
+      .row-score,
+      .scratch-label,
+      .total-label {
+        height: clamp(48px, 6vw, 78px);
+        width: 100%;
+        border-radius: 6px;
+      }
+      .cell {
+        position: relative;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border: 2px solid #0005;
+        font-size: clamp(15px, 2.1vw, 25px);
+        font-weight: 800;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        isolation: isolate;
+      }
+      .cell:disabled {
+        cursor: not-allowed;
+      }
+      .cell.locked:not(.marked) {
+        filter: brightness(0.78);
+        opacity: 0.68;
+      }
+      .cell:focus-visible,
+      select:focus-visible,
+      #newGame:focus-visible {
+        outline: 3px solid #245f9a;
+        outline-offset: 2px;
+      }
+      .red {
+        background: #ed6267;
+      }
+      .yellow {
+        background: #f6d94e;
+      }
+      .green {
+        background: #60bd7a;
+      }
+      .blue {
+        background: #68b7eb;
+      }
+      .cell.marked::after,
+      .cell.marked::before {
+        content: "";
+        height: 3px;
+        width: 89%;
+        position: absolute;
+        top: 50%;
+        left: 5%;
+        background: #17212e;
+        border-radius: 3px;
+        pointer-events: none;
+      }
+      .cell.marked::before {
+        transform: rotate(45deg);
+      }
+      .cell.marked::after {
+        transform: rotate(-45deg);
+      }
+      .lock-icon {
+        width: 55%;
+        max-width: 34px;
+        pointer-events: none;
+      }
+      .row-score {
+        display: grid;
+        place-items: center;
+        border: 2px solid #a0a9b6;
+        background: #eef1f5;
+        color: #202b39;
+        font-weight: 800;
+        font-size: clamp(15px, 2vw, 24px);
+      }
+      .scratch-cell {
+        background: #f1f3f6;
+      }
+      .scratch-label {
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: clamp(12px, 1.7vw, 18px);
+      }
+      .total-label {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        text-align: right;
+        padding-right: 12px;
+        font-weight: 700;
+        font-size: clamp(13px, 1.7vw, 18px);
+      }
+      .total-score {
+        font-weight: 900;
+      }
+      /* Outline the 4 x 10 number area and the 4 x 2 final-number/padlock area. */
+      .group-border {
+        position: absolute;
+        border: 3px solid #263747;
+        border-radius: 9px;
+        pointer-events: none;
+        z-index: 2;
+      }
+      /* Show a high-contrast final-score overlay only when the game is locked. */
+      .final-score-banner {
+        position: absolute;
+        z-index: 5;
+        left: 0;
+        top: 0;
+        transform: translate(-50%, -50%);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        max-width: calc(100% - 20px);
+        padding: 18px 26px;
+        border: 8px solid #f28c18;
+        border-radius: 16px;
+        background: #fff;
+        color: #000;
+        font-size: clamp(30px, 4vw, 48px);
+        font-weight: 900;
+        white-space: nowrap;
+        box-shadow: 0 8px 25px #0003;
+        pointer-events: none;
+        font-variant-numeric: tabular-nums;
+      }
+      .version-info {
+        margin-top: 14px;
+        text-align: right;
+        color: #697789;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      @media (max-width: 700px) {
+        body {
+          padding: 10px 6px 24px;
         }
-        btn.addEventListener('click',() => {
-          if (col === 11) return; // Padlock cannot be toggled manually.
-          const marked = btn.classList.toggle('marked');
-          updateCellDisplay(btn, cellColor, description);
-          if (col === 10) {
-            const padlock = tr.querySelectorAll('.cell')[11];
-            padlock.classList.toggle('marked', marked);
-            const padlockColor = design.cellColors ? design.cellColors[rowIndex][11] : color;
-            updateCellDisplay(padlock, padlockColor, 'padlock');
-          }
-          updateRowScore(tr);
-          updateAllRowLocks();
-          const scratchRow = grid.querySelector('.scratch-row');
-          if (scratchRow) updateScratchLocks(scratchRow);
-          saveGameState();
-        });
-        td.appendChild(btn);tr.appendChild(td);
+        main {
+          padding: 12px 6px;
+          border-radius: 12px;
+        }
+        h1 {
+          margin-bottom: 14px;
+        }
+        .toolbar {
+          gap: 8px;
+          margin-bottom: 14px;
+        }
+        .grid-surface,
+        table {
+          min-width: 740px;
+        }
+        table {
+          border-spacing: 3px;
+        }
+        .cell {
+          font-size: 19px;
+        }
+        .row-score {
+          font-size: 20px;
+        }
       }
-      const scoreTd = document.createElement('td');
-        const score = document.createElement('div');
-      score.className = 'row-score';
-      score.setAttribute('aria-label', `Row ${rowIndex + 1} score not yet calculated`);
-      score.textContent = '0';
-      scoreTd.appendChild(score);
-      tr.appendChild(scoreTd);
-      grid.appendChild(tr);
-      updateRowScore(tr);
-      updateRowLocks(tr);
-    });
-    addScratchRow();
-    addTotalRow();
-    positionGroupBorders();
-    updateTemplateLock();
-  }
-  window.addEventListener('resize', positionGroupBorders);
-  picker.addEventListener('change',() => { render(); saveGameState(); });
-  newGame.addEventListener('click',() => {
-    if (grid.querySelector('.marked') && !window.confirm('Start a new game and clear all crossed-out squares?')) return;
-    render();
-    saveGameState();
-  });
-  render();
-  restoreGameState();
-})();
-</script>
-</body>
+      @media (max-width: 390px) {
+        .grid-surface,
+        table {
+          min-width: 720px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- UI: Game controls, four scoring rows, Scratch row, then Total Score. -->
+    <main>
+      <h1>QWIXX Score Sheet</h1>
+      <div class="toolbar">
+        <button id="newGame" type="button">New Game</button
+        ><label for="template">Template:</label
+        ><select id="template">
+          <option value="traditional">Traditional</option>
+          <option value="mixedColor">Mixed Color</option>
+          <option value="mixedNumber">Mixed Number</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <div class="grid-surface">
+          <table aria-label="QWIXX score grid">
+            <colgroup>
+              <col class="num" span="12" />
+              <col class="score" />
+            </colgroup>
+            <tbody id="grid"></tbody>
+          </table>
+          <div class="group-border" id="mainBorder" aria-hidden="true"></div>
+          <div class="group-border" id="specialBorder" aria-hidden="true"></div>
+          <div
+            id="finalScoreBanner"
+            class="final-score-banner"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          ></div>
+        </div>
+      </div>
+      <footer class="version-info">
+        Version 1.2 &nbsp;|&nbsp; Last updated: December 16, 2026
+      </footer>
+    </main>
+    <script>
+      (() => {
+        "use strict";
+        const grid = document.getElementById("grid");
+        const picker = document.getElementById("template");
+        const storageKey = "qwixx-score-sheet-v1";
+        const ascending = Array.from({ length: 11 }, (_, i) => i + 2);
+        const descending = ascending.slice().reverse();
+        // TEMPLATES: Four numeric rows, each with 11 numbers and a padlock.
+        // Traditional: ascending rows 1-2 and descending rows 3-4.
+        // Mixed Color: same numbers, with color assigned per cell.
+        // Mixed Number: user-defined numeric sequences, traditional row colors.
+        const templates = {
+          traditional: {
+            colors: ["red", "yellow", "green", "blue"],
+            numbers: [ascending, ascending, descending, descending],
+          },
+          mixedColor: {
+            colors: ["yellow", "red", "blue", "green"],
+            numbers: [ascending, ascending, descending, descending],
+            cellColors: [
+              [
+                "yellow",
+                "yellow",
+                "yellow",
+                "blue",
+                "blue",
+                "blue",
+                "green",
+                "green",
+                "green",
+                "red",
+                "red",
+                "red",
+              ],
+              [
+                "red",
+                "red",
+                "green",
+                "green",
+                "green",
+                "green",
+                "blue",
+                "blue",
+                "yellow",
+                "yellow",
+                "yellow",
+                "yellow",
+              ],
+              [
+                "blue",
+                "blue",
+                "blue",
+                "yellow",
+                "yellow",
+                "yellow",
+                "red",
+                "red",
+                "red",
+                "green",
+                "green",
+                "green",
+              ],
+              [
+                "green",
+                "green",
+                "red",
+                "red",
+                "red",
+                "red",
+                "yellow",
+                "yellow",
+                "blue",
+                "blue",
+                "blue",
+                "blue",
+              ],
+            ],
+          },
+          mixedNumber: {
+            colors: ["red", "yellow", "green", "blue"],
+            numbers: [
+              [10, 6, 2, 8, 3, 4, 12, 5, 9, 7, 11],
+              [9, 12, 4, 6, 7, 2, 5, 8, 11, 3, 10],
+              [8, 2, 10, 12, 6, 9, 7, 4, 5, 11, 3],
+              [5, 7, 11, 9, 12, 3, 8, 10, 2, 6, 4],
+            ],
+          },
+        };
+        const lockSvg =
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 56" aria-hidden="true"><path d="M12 24V16a12 12 0 0 1 24 0v8" fill="none" stroke="#17212e" stroke-width="7" stroke-linecap="round"/><rect x="5" y="23" width="38" height="30" rx="5" fill="#e9eef5" stroke="#17212e" stroke-width="4"/><circle cx="24" cy="36" r="4" fill="#17212e"/><path d="M24 39v6" stroke="#17212e" stroke-width="4" stroke-linecap="round"/></svg>';
+        const lockSrc = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(lockSvg);
+        let state = {
+          template: "traditional",
+          rows: Array.from({ length: 4 }, () => Array(12).fill(false)),
+          scratch: [false, false, false, false],
+        };
+        const gameRows = () => Array.from(grid.querySelectorAll(".game-row"));
+        // GAME END: Two marked padlocks or the fourth Scratch mark ends play.
+        // The reversible lock rules allow the relevant last marks to be undone.
+        const closedCount = () => state.rows.filter((r) => r[11]).length;
+        const scratchFinished = () => state.scratch[3];
+        // PERSISTENCE: Save template, number marks, padlock marks, and Scratch marks.
+        // All scores and disabled states are derived again after loading.
+        function save() {
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(state));
+          } catch (err) {
+            console.warn("Unable to save QWIXX game", err);
+          }
+        }
+        // COMPATIBILITY: Older saved rows may have only 11 boolean entries.
+        function readSaved() {
+          try {
+            const saved = localStorage.getItem(storageKey);
+            if (!saved) return;
+            const obj = JSON.parse(saved);
+            if (
+              !obj ||
+              !Object.prototype.hasOwnProperty.call(templates, obj.template) ||
+              !Array.isArray(obj.rows) ||
+              obj.rows.length !== 4 ||
+              !Array.isArray(obj.scratch) ||
+              obj.scratch.length !== 4
+            )
+              return;
+            if (
+              !obj.rows.every(
+                (r) =>
+                  Array.isArray(r) &&
+                  (r.length === 11 || r.length === 12) &&
+                  r.every((x) => typeof x === "boolean"),
+              ) ||
+              !obj.scratch.every((x) => typeof x === "boolean")
+            )
+              return;
+            // Older saved games did not distinguish the padlock: they derive it from column 11.
+            const rows = obj.rows.map((r) =>
+              r.length === 11 ? [...r, r[10]] : r.slice(0, 12),
+            );
+            // Restore only valid left-to-right Scratch progress.
+            const scratch = obj.scratch.map(Boolean);
+            let seenBlank = false;
+            for (let i = 0; i < 4; i++) {
+              if (seenBlank) scratch[i] = false;
+              if (!scratch[i]) seenBlank = true;
+            }
+            state = { template: obj.template, rows, scratch };
+          } catch (err) {
+            console.warn("Unable to restore saved game", err);
+          }
+        }
+        function cellInfo(rowIndex, col) {
+          const design = templates[state.template];
+          return {
+            color: design.cellColors
+              ? design.cellColors[rowIndex][col]
+              : design.colors[rowIndex],
+            description: col === 11 ? "padlock" : String(design.numbers[rowIndex][col]),
+          };
+        }
+        function createButton(rowIndex, col) {
+          const { color, description } = cellInfo(rowIndex, col);
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "cell " + color;
+          b.setAttribute("aria-label", `${color} cell, ${description}`);
+          b.setAttribute("aria-pressed", "false");
+          if (col === 11) {
+            const img = document.createElement("img");
+            img.className = "lock-icon";
+            img.src = lockSrc;
+            img.alt = "Padlock";
+            b.appendChild(img);
+          } else b.textContent = description;
+          b.addEventListener("click", () => tapCell(rowIndex, col));
+          return b;
+        }
+        // UI: Columns 1-11 are numbers, column 12 is the padlock,
+        // and column 13 (150% width) shows the automatically calculated row score.
+        function addGameRow(ri) {
+          const tr = document.createElement("tr");
+          tr.className = "game-row";
+          for (let c = 0; c < 12; c++) {
+            const td = document.createElement("td");
+            td.appendChild(createButton(ri, c));
+            tr.appendChild(td);
+          }
+          const sd = document.createElement("td");
+          const score = document.createElement("div");
+          score.className = "row-score";
+          score.textContent = "0";
+          sd.appendChild(score);
+          tr.appendChild(sd);
+          grid.appendChild(tr);
+        }
+        // UI: Scratch label, four sequential Scratch buttons, and a -5/X score.
+        function addScratchRow() {
+          const tr = document.createElement("tr");
+          tr.className = "scratch-row";
+          for (let c = 0; c < 13; c++) {
+            const td = document.createElement("td");
+            if (c === 7) {
+              const div = document.createElement("div");
+              div.className = "scratch-label";
+              div.textContent = "Scratch";
+              td.appendChild(div);
+            } else if (c >= 8 && c <= 11) {
+              const index = c - 8;
+              const b = document.createElement("button");
+              b.type = "button";
+              b.className = "cell scratch-cell";
+              b.setAttribute("aria-pressed", "false");
+              b.addEventListener("click", () => tapScratch(index));
+              td.appendChild(b);
+            } else if (c === 12) {
+              const score = document.createElement("div");
+              score.className = "row-score scratch-score";
+              score.textContent = "0";
+              td.appendChild(score);
+            }
+            tr.appendChild(td);
+          }
+          grid.appendChild(tr);
+        }
+        // UI: One wide right-aligned label cell and one score cell.
+        function addTotalRow() {
+          const tr = document.createElement("tr");
+          tr.className = "total-row";
+          const td = document.createElement("td");
+          td.colSpan = 12;
+          const label = document.createElement("div");
+          label.className = "total-label";
+          label.textContent = "Total Score";
+          td.appendChild(label);
+          tr.appendChild(td);
+          const td2 = document.createElement("td");
+          const score = document.createElement("div");
+          score.className = "row-score total-score";
+          score.setAttribute("aria-live", "polite");
+          score.textContent = "0";
+          td2.appendChild(score);
+          tr.appendChild(td2);
+          grid.appendChild(tr);
+        }
+        // INTERACTION: Number marks progress left to right; cells to the left
+        // of the rightmost X become unavailable. Column 11 needs five marks
+        // among columns 1-10. Column 11 also checks the padlock automatically.
+        // A manually marked padlock locks its row but adds no row-score points.
+        function tapCell(ri, ci) {
+          if (scratchFinished()) return;
+          const row = state.rows[ri];
+          if (ci === 11) {
+            // Only a manually marked padlock can be unchecked directly.
+            if (row[10] || (closedCount() >= 2 && !row[11])) return;
+            row[11] = !row[11];
+          } else {
+            // A manual padlock locks all eleven numbered cells.
+            // An automatic padlock still permits undoing column 11.
+            if (
+              (row[11] && !(ci === 10 && row[10])) ||
+              (closedCount() >= 2 && !(ci === 10 && row[10]))
+            )
+              return;
+            const rightmost = row.slice(0, 11).lastIndexOf(true);
+            if (ci < rightmost) return;
+            if (ci === 10 && !row[10] && row.slice(0, 10).filter(Boolean).length < 5)
+              return;
+            row[ci] = !row[ci];
+            if (ci === 10) row[11] = row[10];
+          }
+          update();
+          save();
+        }
+        // INTERACTION: Scratch 1 through 4 unlock in sequence;
+        // only the most recent Scratch X can be removed.
+        function tapScratch(index) {
+          if (closedCount() >= 2) return;
+          if (scratchFinished() && index !== 3) return;
+          const firstBlank = state.scratch.indexOf(false);
+          const rightmost = state.scratch.lastIndexOf(true);
+          if (state.scratch[index]) {
+            if (index !== rightmost) return;
+            state.scratch[index] = false;
+          } else {
+            if (index !== firstBlank) return;
+            state.scratch[index] = true;
+          }
+          update();
+          save();
+        }
+        // SINGLE UI REFRESH: Compute scores, apply row/game locking,
+        // update the template restriction, and show/hide the final-score banner.
+        function update() {
+          const doneScratch = scratchFinished(),
+            twoClosed = closedCount() >= 2; // Any two padlocks, manual or automatic.
+          let scoreTotal = 0;
+          gameRows().forEach((tr, ri) => {
+            const row = state.rows[ri];
+            const lastNumberX = row.slice(0, 11).lastIndexOf(true);
+            const markedCount =
+              row.slice(0, 11).filter(Boolean).length + (row[10] && row[11] ? 1 : 0);
+            const score = (markedCount * (markedCount + 1)) / 2;
+            scoreTotal += score;
+            const scoreCell = tr.querySelector(".row-score");
+            scoreCell.textContent = String(score);
+            scoreCell.setAttribute("aria-label", `Row ${ri + 1} score: ${score}`);
+            tr.querySelectorAll(".cell").forEach((b, c) => {
+              const marked = row[c];
+              const { color, description } = cellInfo(ri, c);
+              const behindX = c < lastNumberX;
+              const needsFive =
+                c === 10 && !marked && row.slice(0, 10).filter(Boolean).length < 5;
+              // Column 12 is available independently unless column 11 marked it.
+              let locked;
+              if (doneScratch) locked = true;
+              else if (c === 11) locked = row[10] || (twoClosed && !row[11]);
+              else if (twoClosed) locked = !(c === 10 && row[10]);
+              else if (row[11]) locked = !(c === 10 && row[10]);
+              else locked = behindX || needsFive;
+              b.disabled = locked;
+              b.classList.toggle("locked", locked);
+              b.classList.toggle("marked", marked);
+              b.setAttribute("aria-pressed", String(marked));
+              b.setAttribute(
+                "aria-label",
+                `${color} cell, ${description}, ${marked ? "marked" : "unmarked"}${locked ? ", locked" : ""}`,
+              );
+              b.title = locked
+                ? doneScratch
+                  ? "Game finished"
+                  : twoClosed
+                    ? "Two rows closed"
+                    : "Locked"
+                : "";
+            });
+          });
+          const scratchButtons = grid.querySelectorAll(".scratch-cell");
+          const firstBlank = state.scratch.indexOf(false);
+          const lastMark = state.scratch.lastIndexOf(true);
+          scratchButtons.forEach((b, i) => {
+            const marked = state.scratch[i];
+            const locked = doneScratch
+              ? i !== 3
+              : twoClosed
+                ? true
+                : marked
+                  ? i !== lastMark
+                  : i !== firstBlank;
+            b.disabled = locked;
+            b.classList.toggle("locked", locked);
+            b.classList.toggle("marked", marked);
+            b.setAttribute("aria-pressed", String(marked));
+            b.setAttribute(
+              "aria-label",
+              `Scratch ${i + 1}, ${marked ? "marked" : "unmarked"}${locked ? ", locked" : ""}`,
+            );
+          });
+          const scratchScore = -5 * state.scratch.filter(Boolean).length;
+          scoreTotal += scratchScore;
+          const sc = grid.querySelector(".scratch-score");
+          sc.textContent = String(scratchScore);
+          sc.setAttribute("aria-label", `Scratch score: ${scratchScore}`);
+          const total = grid.querySelector(".total-score");
+          total.textContent = String(scoreTotal);
+          total.setAttribute("aria-label", `Total score: ${scoreTotal}`);
+          const banner = document.getElementById("finalScoreBanner");
+          const isFinal = doneScratch || twoClosed;
+          banner.style.display = isFinal ? "flex" : "none";
+          banner.textContent = isFinal ? `Final Score: ${scoreTotal}` : "";
+          picker.value = state.template;
+          picker.disabled =
+            state.rows.some((r) => r.some(Boolean)) || state.scratch.some(Boolean);
+          picker.title = picker.disabled
+            ? "Remove all marks or start a new game to change template"
+            : "";
+        }
+        // Position both outline borders and the final overlay over rows 1-4.
+        // Stays accurate when the page width changes or the iPad rotates.
+        function positionBorders() {
+          const surface = document.querySelector(".grid-surface");
+          const rows = gameRows();
+          if (rows.length !== 4) return;
+          const base = surface.getBoundingClientRect();
+          for (const [id, a, b] of [
+            ["mainBorder", 0, 9],
+            ["specialBorder", 10, 11],
+          ]) {
+            const first = rows[0].cells[a].getBoundingClientRect(),
+              last = rows[3].cells[b].getBoundingClientRect();
+            const el = document.getElementById(id),
+              m = 3;
+            el.style.left = first.left - base.left - m + "px";
+            el.style.top = first.top - base.top - m + "px";
+            el.style.width = last.right - first.left + 2 * m + "px";
+            el.style.height = last.bottom - first.top + 2 * m + "px";
+          }
+          const banner = document.getElementById("finalScoreBanner");
+          const first = rows[0].cells[0].getBoundingClientRect();
+          const last = rows[3].cells[11].getBoundingClientRect();
+          banner.style.left = (first.left + last.right) / 2 - base.left + "px";
+          banner.style.top = (first.top + last.bottom) / 2 - base.top + "px";
+        }
+        // Rebuild the grid whenever a new game starts or a template changes.
+        function render() {
+          grid.replaceChildren();
+          for (let i = 0; i < 4; i++) addGameRow(i);
+          addScratchRow();
+          addTotalRow();
+          update();
+          positionBorders();
+        }
+        picker.addEventListener("change", () => {
+          if (picker.disabled) return;
+          state.template = picker.value;
+          render();
+          save();
+        });
+        document.getElementById("newGame").addEventListener("click", () => {
+          if (
+            (state.rows.some((r) => r.some(Boolean)) || state.scratch.some(Boolean)) &&
+            !confirm("Start a new game and clear all marks?")
+          )
+            return;
+          state.rows = Array.from({ length: 4 }, () => Array(12).fill(false));
+          state.scratch = [false, false, false, false];
+          render();
+          save();
+        });
+        window.addEventListener("resize", positionBorders);
+        readSaved();
+        render();
+      })();
+    </script>
+  </body>
 </html>
