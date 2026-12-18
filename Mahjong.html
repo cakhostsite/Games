@@ -4,612 +4,367 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MCR Mahjong Score Sheet</title>
-
 <style>
-body{
-    font-family: Arial, sans-serif;
-    margin:10px;
-    background:#f5f5f5;
-}
+  body { font-family:Arial,sans-serif; margin:10px; background:#f5f5f5; color:#182433; }
+  h2 { text-align:left; margin:0; }
+  .title-bar { display:flex; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:12px; }
+  button { cursor:pointer; border:0; border-radius:6px; font-size:16px; padding:10px 16px; }
+  .clear-btn, .hand-nav-btn { background:#cc3333; color:white; }
+  button:disabled { cursor:not-allowed; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid #236cbb; outline-offset:2px; }
+  .player-toolbar-scroll, .table-scroll { overflow-x:auto; max-width:100%; }
+  .player-toolbar-scroll { margin-bottom:12px; padding-top:7px; }
+  .player-names { display:grid; grid-template-columns:max-content repeat(4,120px); gap:8px 12px; align-items:center; width:max-content; }
+  .player-label { font-weight:bold; }
+  .player-names input, .score-value { width:120px; box-sizing:border-box; padding:6px; border:1px solid #999; border-radius:4px; background:white; }
+  .player-names input { font-size:18px; font-weight:700; text-align:center; transform:translateY(2px); }
+  .score-value { display:block; text-align:center; font-size:18px; font-weight:700; }
+  .seat-value { display:block; width:120px; box-sizing:border-box; padding:6px; border:1px solid #999; border-radius:4px; background:#eef4fb; text-align:center; font-size:16px; font-weight:700; }
+  table { border-collapse:collapse; table-layout:fixed; background:white; width:1100px; }
+  th, td { box-sizing:border-box; padding:4px; border:1px solid #999; text-align:center; }
+  th { background:#dde8ff; font-weight:bold; }
+  thead tr:first-child th { position:sticky; top:0; z-index:3; }
+  thead tr:last-child th { position:sticky; top:48px; z-index:2; }
+  .wind-col, .dealer-col, .pick-col { white-space:nowrap; text-align:left; }
+  .pick-col { overflow:hidden; }
+  .pick-col select { display:block; width:100%; max-width:100%; min-width:0; box-sizing:border-box; padding:2px; font-size:20px; }
+  .fixed { background:#f0f0f0; }
+  .positive { color:green; font-weight:bold; }
+  .negative { color:#bd2020; font-weight:bold; }
+  /* Only the leading total above the table receives the green background. */
+  .score-value.total-winner { background:#80ce8c; color:#122b19; font-weight:800; }
+  .num, td.num input { text-align:right; font-variant-numeric:tabular-nums; }
+  td.num { padding-right:8px; }
+  td.num input { width:100%; max-width:100%; box-sizing:border-box; font-size:24px; border:1px solid #999; padding:2px 3px; }
+  td.player-result, th.player-header { text-align:right; white-space:nowrap; overflow:hidden; padding-right:8px; }
+  .adjust-controls { display:flex; flex-wrap:nowrap; justify-content:center; gap:6px; white-space:nowrap; }
+  .adjust-controls button { flex:0 0 46px; width:46px; padding:5px 0; font-size:23px; font-weight:bold; line-height:1; background:#f5f6f7; color:#111; border:1px solid #808080; border-radius:5px; }
+  .navigation-header { text-align:center; padding:4px 7px; }
+  .hand-navigation { display:flex; align-items:center; justify-content:flex-end; gap:9px; white-space:nowrap; width:100%; }
+  .hand-nav-btn { display:inline-flex; justify-content:center; align-items:center; gap:7px; flex:none; min-height:40px; padding:6px 13px; font-weight:bold; white-space:nowrap; }
+  .hand-nav-btn svg { width:23px; height:23px; display:block; }
+  .hand-nav-btn:disabled { background:#b4b4b4; color:#eee; }
+  #tableBody tr:not(.current-hand) { background:#e1e1e1; color:#626262; }
+  #tableBody tr:not(.current-hand) td { filter:grayscale(.6); }
+  #tableBody tr:not(.current-hand) input, #tableBody tr:not(.current-hand) select { opacity:.62; }
+  #tableBody tr.current-hand { outline:2px solid #2778ca; outline-offset:-2px; }
+  #tableBody tr.current-hand td:first-child { box-shadow:inset 4px 0 #2778ca; }
+  .version { margin-top:8px; color:#666; font-size:12px; text-align:left; }
 
-h2{
-    text-align:center;
-    margin-bottom:10px;
-}
-
-.controls{
-    text-align:center;
-    margin-bottom:10px;
-}
-
-button{
-    padding:10px 20px;
-    font-size:16px;
-    border:none;
-    border-radius:6px;
-    cursor:pointer;
-}
-
-.clear-btn{
-    background:#cc3333;
-    color:white;
-}
-
-table{
-    border-collapse:collapse;
-    width:100%;
-    background:white;
-}
-
-th, td{
-    border:1px solid #999;
-    padding:4px;
-    text-align:center;
-}
-
-th{
-    position:sticky;
-    top:0;
-    background:#dde8ff;
-    z-index:2;
-}
-
-.summary{
-    background:#ffffcc;
-    font-weight:bold;
-}
-
-.fixed{
-    background:#f0f0f0;
-}
-
-input[type=number],
-input[type=tel]{
-    width:80px;
-    font-size:24px !important;
-}
-select{
-    width:150px;
-    font-size:24px;
-}
-.positive{
-    color:green;
-    font-weight:bold;
-}
-
-.negative{
-    color:red;
-    font-weight:bold;
-}
-.player-names{
-    display:flex;
-    justify-content:center;
-    gap:12px;
-    flex-wrap:wrap;
-    margin-bottom:10px;
-}
-
-.player-names label{
-    font-weight:bold;
-}
-
-.player-names input{
-    width:120px;
-    padding:6px;
-    font-size:14px;
-}
-.winner-row{
-    background:#e6f2ff !important;
-}
-    
-.version{
-    margin-top:8px;
-    font-size:12px;
-    color:#666;
-    text-align:right;
-}
-    
+  /* Player score columns remain visible, with horizontal scrolling on phones. */
+  #scoreTable { min-width:0; }
+  .table-scroll { -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; }
+  #scoreTable td, #scoreTable th { vertical-align:middle; }
+  #scoreTable tbody select, #scoreTable tbody input { min-height:40px; }
+  .version { box-sizing:border-box; width:100%; text-align:left; padding:6px 2px 0; }
+  @media (max-width: 700px) {
+    body { margin:8px; }
+    h2 { font-size:20px; line-height:1.25; }
+    .title-bar { gap:10px; }
+    .clear-btn { padding:9px 12px; font-size:15px; }
+    .player-names { gap:6px 8px; grid-template-columns:max-content repeat(4,104px); }
+    .player-names input, .score-value, .seat-value { width:104px; font-size:16px; }
+    #scoreTable th { font-size:14px; }
+    #scoreTable .hand-nav-btn { padding:5px 9px; font-size:14px; }
+    #scoreTable .hand-nav-btn svg { width:19px; height:19px; }
+    #scoreTable .adjust-controls button { width:43px; flex-basis:43px; }
+    #scoreTable tbody select { font-size:18px; }
+    #scoreTable td.num input { font-size:20px; }
+    #scoreTable .hand-navigation { gap:5px; }
+  }
 </style>
 </head>
-
 <body>
-
-<h2>Chinese Official Mahjong (MCR) Score Sheet</h2>
-
-<div class="player-names">
-
-    <label>P1:
-        <input "text"
-               id="name1"
-               value="Player 1"
-               oninput="updateNames(); saveGame();">
-    </label>
-
-    <label>P2:
-        <input "text"
-               id="name2"
-               value="Player 2"
-               oninput="updateNames(); saveGame();">
-    </label>
-
-    <label>P3:
-        <input "text"
-               id="name3"
-               value="Player 3"
-               oninput="updateNames(); saveGame();">
-    </label>
-
-    <label>P4:
-        <input "text"
-               id="name4"
-               value="Player 4"
-               oninput="updateNames(); saveGame();">
-    </label>
-
-    <button class="clear-btn" onclick="newGame()">
-        New Game
-    </button>
+<div class="title-bar">
+  <h2>Chinese Official Mahjong (MCR) Score Sheet</h2>
+  <button type="button" class="clear-btn" id="newGameBtn">New Game</button>
 </div>
-
+<div class="player-toolbar-scroll">
+  <div class="player-names">
+    <strong class="player-label">Players:</strong>
+    <input type="text" id="name1" aria-label="Player 1 name" value="Player 1">
+    <input type="text" id="name2" aria-label="Player 2 name" value="Player 2">
+    <input type="text" id="name3" aria-label="Player 3 name" value="Player 3">
+    <input type="text" id="name4" aria-label="Player 4 name" value="Player 4">
+    <strong class="player-label">Seat:</strong>
+    <output class="seat-value" id="playerSeat1">East</output>
+    <output class="seat-value" id="playerSeat2">South</output>
+    <output class="seat-value" id="playerSeat3">West</output>
+    <output class="seat-value" id="playerSeat4">North</output>
+    <strong class="player-label">Score:</strong>
+    <output class="score-value" id="playerTotal1">0</output>
+    <output class="score-value" id="playerTotal2">0</output>
+    <output class="score-value" id="playerTotal3">0</output>
+    <output class="score-value" id="playerTotal4">0</output>
+  </div>
+</div>
+<div class="table-scroll">
 <table id="scoreTable">
-<thead>
-<tr>
-<th>Hand</th>
-<th>Round</th>
-<th>Dealer</th>
-<th>Mahjong Player</th>
-<th>Tile From</th>
-<th>Hand Score</th>
-<th>Flowers/Seasons</th>
-<th id="headerP1">Player 1</th>
-<th id="headerP2">Player 2</th>
-<th id="headerP3">Player 3</th>
-<th id="headerP4">Player 4</th>
-</tr>
-</thead>
-<tbody id="tableBody">
-</tbody>
-
-<tfoot>
-<tr class="summary">
-<td colspan="7">Summary</td>
-<td id="sum1">0</td>
-<td id="sum2">0</td>
-<td id="sum3">0</td>
-<td id="sum4">0</td>
-</tr>
-</tfoot>
+  <colgroup>
+    <col style="width:70px">
+    <col style="width:var(--dealer-width,120px)">
+    <col style="width:var(--pick-width,150px)">
+    <col style="width:var(--pick-width,150px)">
+    <col style="width:118px">
+    <col style="width:118px">
+    <col style="width:var(--player-width-1,85px)">
+    <col style="width:var(--player-width-2,85px)">
+    <col style="width:var(--player-width-3,85px)">
+    <col style="width:var(--player-width-4,85px)">
+  </colgroup>
+  <thead>
+    <tr class="adjust-header-row">
+      <th colspan="4" class="navigation-header">
+        <!-- Embedded icons are standalone vector arrows, with no external assets.
+             Visual in this file was generated with Microsoft Copilot. -->
+        <div class="hand-navigation">
+          <button type="button" class="hand-nav-btn" id="previousHand" aria-label="Previous Hand" title="Previous Hand">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3L1 12l9.3 9v-5.2H23V8.2H10.3z" fill="currentColor"/></svg>
+          </button>
+          <button type="button" class="hand-nav-btn" id="nextHand" aria-label="Next Hand" title="Next Hand">
+            <span>Next Hand</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.7 3L23 12l-9.3 9v-5.2H1V8.2h12.7z" fill="currentColor"/></svg>
+          </button>
+        </div>
+      </th>
+      <th><div class="adjust-controls">
+        <button type="button" aria-label="Decrease active hand score by 1" data-adjust="score" data-step="-1">−</button>
+        <button type="button" aria-label="Increase active hand score by 1" data-adjust="score" data-step="1">+</button>
+      </div></th>
+      <th><div class="adjust-controls">
+        <button type="button" aria-label="Decrease active hand flower by 1" data-adjust="flower" data-step="-1">−</button>
+        <button type="button" aria-label="Increase active hand flower by 1" data-adjust="flower" data-step="1">+</button>
+      </div></th>
+      <th colspan="4"></th>
+    </tr>
+    <tr>
+      <th class="wind-col">Wind</th><th class="dealer-col">Dealer</th>
+      <th class="pick-col">Mahjong by</th><th class="pick-col">Tile From</th>
+      <th>Score</th><th>Flower</th>
+      <th class="player-header" id="headerP1">Player 1</th>
+      <th class="player-header" id="headerP2">Player 2</th>
+      <th class="player-header" id="headerP3">Player 3</th>
+      <th class="player-header" id="headerP4">Player 4</th>
+    </tr>
+  </thead>
+  <tbody id="tableBody"></tbody>
 </table>
-
-<div class="version">
-    Version 1.15
 </div>
-    
+<div class="version">Version 2.0&nbsp; | &nbsp;Last updated: December 18, 2026</div>
 <script>
-
-const rounds = [
-' East','East','East','East',
-'South','South','South','South',
-'West','West','West','West',
-'North','North','North','North'
-];
-
-const dealers = [
-'Player 1','Player 2','Player 3','Player 4',
-'Player 1','Player 2','Player 3','Player 4',
-'Player 1','Player 2','Player 3','Player 4',
-'Player 1','Player 2','Player 3','Player 4'
-];
-
-function getPlayerNames() {
-    return [
-        document.getElementById('name1').value || 'Player 1',
-        document.getElementById('name2').value || 'Player 2',
-        document.getElementById('name3').value || 'Player 3',
-        document.getElementById('name4').value || 'Player 4'
-    ];
-}
-
-function updateNames() {
-
-    const names = getPlayerNames();
-    
-    document.getElementById("headerP1").textContent = names[0];
-    document.getElementById("headerP2").textContent = names[1];
-    document.getElementById("headerP3").textContent = names[2];
-    document.getElementById("headerP4").textContent = names[3];
-
-    document.querySelectorAll(".dealer-cell")
-        .forEach(cell => {
-
-            const dealer = cell.dataset.dealer;
-
-            const index =
-                parseInt(dealer.replace("Player ","")) - 1;
-
-            cell.textContent = names[index];
-        });
-
-    // Update dropdowns
-    const rows =
-        document.querySelectorAll("#tableBody tr");
-
-    rows.forEach(row => {
-
-        row.classList.remove("winner-row");
-
-        const winnerSelect =
-            row.cells[3].querySelector("select");
-
-        const tileSelect =
-            row.cells[4].querySelector("select");
-
-        const currentWinner =
-            winnerSelect.value;
-
-        const currentTile =
-            tileSelect.value;
-
-        winnerSelect.innerHTML =
-            '<option value=""></option>' +
-            names.map((name, idx) =>
-                `<option value="Player ${idx+1}">${name}</option>`
-            ).join('');
-
-        tileSelect.innerHTML =
-            '<option value=""></option>' +
-            '<option value="Self Draw">Self Draw</option>' +
-            names.map((name, idx) =>
-                `<option value="Player ${idx+1}">${name}</option>`
-            ).join('');
-
-        winnerSelect.value = currentWinner;
-        tileSelect.value = currentTile;
-    });
-
-}
-const players = [
-'',
-'Player 1',
-'Player 2',
-'Player 3',
-'Player 4'
-];
-
-const tileFrom = [
-'',
-'Self Draw',
-'Player 1',
-'Player 2',
-'Player 3',
-'Player 4'
-];
-
-function buildTable(){
-
-    const tbody = document.getElementById("tableBody");
-
-    for(let i=0;i<16;i++){
-
-        let row=document.createElement("tr");
-
-        row.innerHTML=`
-            <td class="fixed">${i+1}</td>
-            <td class="fixed">${rounds[i]}</td>
-            <td class="fixed dealer-cell"
-                data-dealer="${dealers[i]}">
-                ${dealers[i]}
-            </td>
-            <td>
-                <select onchange="calculate()">
-                    ${players.map(p=>`<option>${p}</option>`).join("")}
-                </select>
-            </td>
-
-            <td>
-                <select onchange="calculate()">
-                    ${tileFrom.map(p=>`<option>${p}</option>`).join("")}
-                </select>
-            </td>
-
-            <td>
-                <input type="tel" inputmode="numeric" pattern="[0-9]*" onchange="calculate()">
-            </td>
-
-            <td>
-                <input type="tel" inputmode="numeric" pattern="[0-9]*" onchange="calculate()">
-            </td>
-
-            <td class="p1">0</td>
-            <td class="p2">0</td>
-            <td class="p3">0</td>
-            <td class="p4">0</td>
-        `;
-
-        tbody.appendChild(row);
-    }
-}
-
-function saveGame() {
-
-    const gameData = {
-
-        names: [
-            document.getElementById('name1').value,
-            document.getElementById('name2').value,
-            document.getElementById('name3').value,
-            document.getElementById('name4').value
-        ],
-
-        rows: []
-    };
-
-    const rows =
-        document.querySelectorAll("#tableBody tr");
-
-    rows.forEach(row => {
-
-        gameData.rows.push({
-
-            winner:
-                row.cells[3]
-                   .querySelector("select").value,
-
-            tileFrom:
-                row.cells[4]
-                   .querySelector("select").value,
-
-            handScore:
-                row.cells[5]
-                   .querySelector("input").value,
-
-            flowers:
-                row.cells[6]
-                   .querySelector("input").value
-        });
-    });
-
-    localStorage.setItem(
-        "mcrScoreSheet",
-        JSON.stringify(gameData)
-    );
-}
-
-function loadGame() {
-
-    const saved =
-        localStorage.getItem("mcrScoreSheet");
-
-    if(!saved){
-        return;
-    }
-
-    let gameData;
-
-    try{
-        gameData = JSON.parse(saved);
-    }
-    catch{
-        return;
-    }
-
-    if(gameData.names){
-
-        document.getElementById("name1").value =
-            gameData.names[0] || "Player 1";
-
-        document.getElementById("name2").value =
-            gameData.names[1] || "Player 2";
-
-        document.getElementById("name3").value =
-            gameData.names[2] || "Player 3";
-
-        document.getElementById("name4").value =
-            gameData.names[3] || "Player 4";
-    }
-
-    updateNames();
-
-    const rows =
-        document.querySelectorAll("#tableBody tr");
-
-    (gameData.rows || []).forEach((savedRow, index) => {
-
-        if(!rows[index]) return;
-
-        rows[index].cells[3]
-            .querySelector("select").value =
-                savedRow.winner || "";
-
-        rows[index].cells[4]
-            .querySelector("select").value =
-                savedRow.tileFrom || "";
-
-        rows[index].cells[5]
-            .querySelector("input").value =
-                savedRow.handScore || "";
-
-        rows[index].cells[6]
-            .querySelector("input").value =
-                savedRow.flowers || "";
-    });
-
-    calculate();
-}
-
-function calculate() {
-
-    let totals = [0,0,0,0];
-
-    const rows = document.querySelectorAll("#tableBody tr");
-
-    rows.forEach(row => {
-
-        row.classList.remove("winner-row");
-
-        const winner =
-            row.cells[3].querySelector("select").value;
-
-        const source =
-            row.cells[4].querySelector("select").value;
-
-        const handScore =
-            parseInt(row.cells[5].querySelector("input").value) || 0;
-
-        const flowers =
-            parseInt(row.cells[6].querySelector("input").value) || 0;
-
-        let scores = [0,0,0,0];
-
-        if (winner) {
-
-            row.classList.add("winner-row");
-
-            const winnerIndex =
-                parseInt(winner.replace("Player ","")) - 1;
-
-            if (handScore < 8) {
-
-                for(let i=0;i<4;i++) {
-
-                    if(i === winnerIndex) {
-                        scores[i] = -30;
-                    }
-                    else {
-                        scores[i] = 10;
-                    }
-                }
-            }
-            else {
-
-                const settlement =
-                    handScore + flowers;
-
-                if (source === "Self Draw") {
-
-                    for(let i=0;i<4;i++) {
-
-                        if(i === winnerIndex) {
-                            scores[i] = settlement * 3;
-                        }
-                        else {
-                            scores[i] = -settlement;
-                        }
-                    }
-                }
-                else {
-
-                    const sourceIndex =
-                        parseInt(source.replace("Player ","")) - 1;
-
-                    for(let i=0;i<4;i++) {
-
-                        if(i === winnerIndex) {
-                            scores[i] = 0;
-                        }
-                        else if(i === sourceIndex) {
-                            scores[i] = -settlement;
-                        }
-                        else {
-                            scores[i] = -8;
-                        }
-                    }
-
-                    scores[winnerIndex] =
-                        -(scores[0] + scores[1] + scores[2] + scores[3]);
-                }
-            }
-        }
-
-        for(let i=0;i<4;i++) {
-
-            const cell = row.cells[7+i];
-
-            cell.textContent = scores[i];
-
-            cell.className = "";
-
-            if(scores[i] > 0) {
-                cell.classList.add("positive");
-            }
-
-            if(scores[i] < 0) {
-                cell.classList.add("negative");
-            }
-
-            totals[i] += scores[i];
-        }
-    });
-
-    document.getElementById("sum1").textContent = totals[0];
-    document.getElementById("sum2").textContent = totals[1];
-    document.getElementById("sum3").textContent = totals[2];
-    document.getElementById("sum4").textContent = totals[3];
-
-    saveGame();
-}
-
-function newGame(){
-
-    if(!confirm("Start a new game? All 16 hands and totals will be lost!")){
-        return;
-    }
-
-    const rows=document.querySelectorAll("#tableBody tr");
-
-    rows.forEach(row=>{
-
-        row.cells[3]
-            .querySelector("select").selectedIndex=0;
-
-        row.cells[4]
-            .querySelector("select").selectedIndex=0;
-
-        row.cells[5]
-            .querySelector("input").value="";
-
-        row.cells[6]
-            .querySelector("input").value="";
-
-        for(let i=7;i<=10;i++){
-            row.cells[i].textContent="0";
-            row.cells[i].className="";
-        }
-    });
-
-    document.getElementById("sum1").textContent="0";
-    document.getElementById("sum2").textContent="0";
-    document.getElementById("sum3").textContent="0";
-    document.getElementById("sum4").textContent="0";
-
-    saveGame();
-}
-
-window.addEventListener("beforeunload", function (e) {
-
-    e.preventDefault();
-
-    e.returnValue =
-        "Any unsaved game data will be lost.";
-
-});
-
-buildTable();
-loadGame();
-calculate();
-updateNames();
-
-</script>
-
-
-<script>
-// Shared offline support for every game in this GitHub Pages folder.
-if ("serviceWorker" in navigator && window.isSecureContext) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js", { scope: "./" })
-      .catch(error => console.warn("Offline registration failed:", error));
+(() => {
+  'use strict';
+  const key = 'mcrScoreSheet';
+  const table = document.getElementById('scoreTable');
+  const tbody = document.getElementById('tableBody');
+  const byId = id => document.getElementById(id);
+  const roundWinds = ['East','South','West','North'];
+  const names = () => [1,2,3,4].map(i => byId('name'+i).value.trim() || `Player ${i}`);
+  let activeHandIndex = 0;
+  let latestHandIndex = 0;
+  let loading = false;
+  const orderedRows = () => [...tbody.rows].sort((a,b) => Number(a.dataset.hand)-Number(b.dataset.hand));
+  const fields = row => ({
+    winner:row.cells[2].querySelector('select'),
+    source:row.cells[3].querySelector('select'),
+    score:row.cells[4].querySelector('input'),
+    flower:row.cells[5].querySelector('input')
   });
-}
+  function addRow(index) {
+    const tr=document.createElement('tr');
+    tr.dataset.hand=String(index);
+    const wind=document.createElement('td'); wind.className='fixed wind-col'; wind.textContent=roundWinds[Math.floor(index/4)];
+    const dealer=document.createElement('td'); dealer.className='fixed dealer-col'; dealer.dataset.dealer=String(index%4);
+    tr.append(wind,dealer);
+    for(let i=0;i<2;i++) {
+      const td=document.createElement('td'); td.className='pick-col';
+      const select=document.createElement('select'); select.setAttribute('aria-label',i?'Tile From':'Mahjong by');
+      select.addEventListener('change',calculate); td.append(select); tr.append(td);
+    }
+    for(let i=0;i<2;i++) {
+      const td=document.createElement('td'); td.className='num';
+      const input=document.createElement('input'); input.type='tel'; input.inputMode='numeric'; input.pattern='[0-9]*';
+      input.setAttribute('aria-label',i?'Flower':'Score'); input.addEventListener('input',calculate);
+      td.append(input); tr.append(td);
+    }
+    for(let i=0;i<4;i++) { const td=document.createElement('td');td.className='player-result';td.textContent='0';tr.append(td); }
+    tbody.prepend(tr); // most recent hand appears first
+  }
+  function setOptions(select,values) {
+    const old=select.value;
+    select.replaceChildren();
+    values.forEach(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;select.append(o);});
+    select.value=old;
+    if(select.selectedIndex<0)select.value='';
+  }
+  function refreshNames() {
+    const n=names();
+    for(let i=0;i<4;i++)byId('headerP'+(i+1)).textContent=n[i];
+    orderedRows().forEach((row,idx)=>{
+      row.cells[1].textContent=n[idx%4];
+      const f=fields(row);
+      const people=n.map((name,i)=>[`Player ${i+1}`,name]);
+      setOptions(f.winner,[['',''],...people]);
+      setOptions(f.source,[['',''],['Self Draw','Self Draw'],...people]);
+    });
+    sizeColumns(n);
+  }
+  function sizeColumns(n) {
+    const canvas=document.createElement('canvas');const ctx=canvas.getContext('2d');if(!ctx)return;
+    const measure=(font,strings)=>{ctx.font=font;return Math.max(...strings.map(x=>ctx.measureText(x).width));};
+    const dealer=Math.max(70,Math.ceil(measure('16px Arial',n))+16);
+    const picker=Math.max(118,Math.ceil(measure('20px Arial',[...n,'Self Draw','Mahjong by','Tile From']))+42);
+    const player=n.map(name=>Math.max(52,Math.ceil(measure('bold 16px Arial',[name]))+18));
+    table.style.setProperty('--dealer-width',dealer+'px');
+    table.style.setProperty('--pick-width',picker+'px');
+    player.forEach((w,i)=>table.style.setProperty(`--player-width-${i+1}`,w+'px'));
+    // Player results remain calculated but are hidden to prioritize gameplay columns.
+    table.style.width=(70+dealer+2*picker+236+player.reduce((sum,w)=>sum+w,0))+'px';
+  }
+  function hasData(row) {
+    const f=fields(row);
+    return !!(f.winner.value||f.source.value||f.score.value.trim()||f.flower.value.trim());
+  }
+  function clearHand(row) {
+    const f=fields(row);
+    f.winner.value=''; f.source.value='';f.score.value='';f.flower.value='';
+  }
+  // Next is available only after both picklists are selected and the
+  // active hand has an entered, nonnegative whole-number Score.
+  function activeHandComplete() {
+    const row=orderedRows()[activeHandIndex];
+    if(!row)return false;
+    const f=fields(row);
+    const value=f.score.value.trim();
+    return Boolean(f.winner.value && f.source.value && /^\d+$/.test(value));
+  }
+  // Assign seat winds from the active hand's round wind and dealer.
+  // Moving clockwise among players follows East, South, West, North.
+  function updateSeats() {
+    const roundIndex=Math.floor(activeHandIndex/4);
+    const dealerIndex=activeHandIndex%4;
+    for(let player=0;player<4;player++) {
+      const offset=(player-dealerIndex+4)%4;
+      byId('playerSeat'+(player+1)).textContent=roundWinds[(roundIndex+offset)%4];
+    }
+  }
+  function showActive() {
+    updateSeats();
+    orderedRows().forEach((row,i)=>{
+      const visible=i<=latestHandIndex;
+      row.hidden=!visible;row.style.display=visible?'':'none';
+      row.classList.toggle('current-hand',i===activeHandIndex);
+      Object.values(fields(row)).forEach(el=>{el.disabled=i!==activeHandIndex;});
+    });
+    byId('previousHand').disabled=activeHandIndex===0;
+    byId('nextHand').disabled=activeHandIndex===15 || !activeHandComplete();
+  }
+  function navigate(step) {
+    const next=activeHandIndex+step;
+    if(next<0||next>=16 || (step>0 && !activeHandComplete()))return;
+    if(step<0) {
+      const row=orderedRows()[activeHandIndex];
+      if(hasData(row) && !confirm('Delete Active Hand? The information entered will be lost!'))return;
+      clearHand(row);
+      // Keep earlier hands. This hand is removed from view and can be re-created.
+      latestHandIndex=next;
+    } else latestHandIndex=Math.max(latestHandIndex,next);
+    activeHandIndex=next;
+    showActive();calculate();
+  }
+  function adjust(column,step) {
+    const row=orderedRows()[activeHandIndex];if(!row)return;
+    const input=column==='score'?fields(row).score:fields(row).flower;
+    const value=Number.parseInt(input.value,10);
+    input.value=String(Math.max(0,Math.min(9999,(Number.isFinite(value)?value:0)+step)));
+    calculate();
+  }
+  function calculate() {
+    const totals=[0,0,0,0];
+    orderedRows().forEach(row=>{
+      row.classList.remove('winner-row');
+      const f=fields(row);const winner=f.winner.value;const source=f.source.value;
+      const score=Number.parseInt(f.score.value,10)||0;
+      const flower=Number.parseInt(f.flower.value,10)||0;
+      const hand=[0,0,0,0];
+      const winnerIndex=Number.parseInt(winner.replace('Player ',''),10)-1;
+      // Keep all four player score cells blank until the hand is complete.
+      const complete=winnerIndex>=0 && winnerIndex<4 && Boolean(source)
+        && Number.isInteger(score) && score>1 && /^\d+$/.test(f.score.value.trim());
+      if(complete) {
+        row.classList.add('winner-row');
+        if(score<8) {
+          for(let i=0;i<4;i++)hand[i]=i===winnerIndex?-30:10;
+        } else if(source==='Self Draw') {
+          for(let i=0;i<4;i++)hand[i]=i===winnerIndex?3*(score+flower):-(score+flower);
+        } else {
+          const from=Number.parseInt(source.replace('Player ',''),10)-1;
+          for(let i=0;i<4;i++) hand[i]=i===winnerIndex?0:i===from?-(score+flower):-8;
+          hand[winnerIndex]=-hand.reduce((a,b)=>a+b,0);
+        }
+      }
+      hand.forEach((points,i)=>{
+        const cell=row.cells[6+i];
+        cell.textContent=complete ? String(points) : '';
+        cell.classList.remove('positive','negative');
+        if(complete) {
+          if(points>0)cell.classList.add('positive');
+          if(points<0)cell.classList.add('negative');
+          totals[i]+=points;
+        }
+      });
+    });
+    const topTotal=Math.max(...totals);
+    const uniqueLeader=totals.filter(value=>value===topTotal).length===1;
+    totals.forEach((total,i)=>{
+      const output=byId('playerTotal'+(i+1));
+      output.textContent=String(total);
+      output.classList.toggle('total-winner',uniqueLeader && topTotal!==0 && total===topTotal);
+    });
+    byId('nextHand').disabled=activeHandIndex===15 || !activeHandComplete();
+    save();
+  }
+  function save() {
+    if(loading)return;
+    const data={names:[1,2,3,4].map(i=>byId('name'+i).value),rows:orderedRows().map(row=>{
+      const f=fields(row);return {winner:f.winner.value,tileFrom:f.source.value,handScore:f.score.value,flowers:f.flower.value};
+    }),activeHandIndex,latestHandIndex};
+    try{localStorage.setItem(key,JSON.stringify(data));}catch(err){console.warn('Save failed',err);}
+  }
+  function load() {
+    let data;
+    try{data=JSON.parse(localStorage.getItem(key)||'null');}catch{return;}
+    if(!data||!Array.isArray(data.rows))return;
+    loading=true;
+    if(Array.isArray(data.names))data.names.slice(0,4).forEach((name,i)=>byId('name'+(i+1)).value=name||`Player ${i+1}`);
+    refreshNames();
+    data.rows.slice(0,16).forEach((values,i)=>{
+      if(!values)return;const f=fields(orderedRows()[i]);
+      f.winner.value=values.winner||'';f.source.value=values.tileFrom||'';
+      f.score.value=values.handScore??'';f.flower.value=values.flowers??'';
+    });
+    const lastFilled=data.rows.reduce((max,h,i)=>h&&(h.winner||h.tileFrom||h.handScore||h.flowers)?Math.max(max,i):max,0);
+    latestHandIndex=Number.isInteger(data.latestHandIndex)?Math.max(0,Math.min(15,data.latestHandIndex)):lastFilled;
+    activeHandIndex=Number.isInteger(data.activeHandIndex)?Math.max(0,Math.min(latestHandIndex,data.activeHandIndex)):latestHandIndex;
+    loading=false;
+    showActive();
+  }
+  function newGame() {
+    if(!confirm('Start a new game? All 16 hands and totals will be lost!'))return;
+    orderedRows().forEach(clearHand);
+    activeHandIndex=0;latestHandIndex=0;showActive();calculate();
+  }
+  for(let i=0;i<16;i++)addRow(i);
+  refreshNames();load();showActive();calculate();
+  [1,2,3,4].forEach(i=>byId('name'+i).addEventListener('input',()=>{refreshNames();save();}));
+  byId('newGameBtn').addEventListener('click',newGame);
+  byId('previousHand').addEventListener('click',()=>navigate(-1));
+  byId('nextHand').addEventListener('click',()=>navigate(1));
+  document.querySelectorAll('[data-adjust]').forEach(btn=>btn.addEventListener('click',()=>adjust(btn.dataset.adjust,Number(btn.dataset.step))));
+  if('serviceWorker' in navigator && window.isSecureContext) {
+    window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(err=>console.warn('Offline registration failed:',err)));
+  }
+})();
 </script>
 </body>
 </html>
