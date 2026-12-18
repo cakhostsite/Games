@@ -135,11 +135,7 @@
       .cell:disabled {
         cursor: not-allowed;
       }
-      /* Earlier marked cells use the same disabled shade as locked cells. */
-      .cell.locked.marked {
-        filter: grayscale(0.55) brightness(0.82);
-        opacity: 0.62;
-      }
+      .cell.locked.marked { filter: grayscale(0.55) brightness(0.82); opacity: 0.62; }
       .cell.locked:not(.marked) {
         filter: brightness(0.78);
         opacity: 0.68;
@@ -354,6 +350,17 @@
         .roll-button { flex-basis: 43px; width: 43px; min-height: 56px; font-size: 11px; }
         .roll-button img { width: 30px; height: 30px; }
       }
+      /* Keep every score-table label and button black on iOS Safari,
+         including disabled numbered, padlock and Scratch buttons. */
+      #grid .cell,
+      #grid .cell:disabled,
+      #grid .cell.locked,
+      #grid .row-score,
+      #grid .scratch-label,
+      #grid .total-label {
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+      }
     </style>
   </head>
   <body>
@@ -496,44 +503,30 @@
           scratch: [false, false, false, false],
           dice: [1, 1, 1, 1, 1, 1],
           showDice: true,
-          markOrder: [], // Exact game-wide order of manually placed X marks.
+          markOrder: [],
         };
-        // One undo stack for numbered cells, manual padlocks and Scratch cells.
-        // An automatic padlock belongs to its column-11 mark, not a second tap.
+        // One game-wide undo history. Automatic padlocks belong to column 11.
         const rowKey = (ri, ci) => `r:${ri}:${ci}`;
         const scratchKey = i => `s:${i}`;
-        const lastKey = () => state.markOrder[state.markOrder.length - 1] || null;
-        const newest = key => lastKey() === key;
-
-        // Earlier saves had no tapping history; their order cannot be recovered.
-        // Keep all existing X marks and build a best-effort starting stack.
-        function restoreMarkOrder(savedOrder) {
+        const newest = key => state.markOrder.at(-1) === key;
+        function restoreMarkOrder(saved) {
           const candidates = [];
           for (let ri = 0; ri < 4; ri++) {
-            for (let ci = 0; ci < 11; ci++) {
+            for (let ci = 0; ci < 11; ci++)
               if (state.rows[ri][ci]) candidates.push(rowKey(ri, ci));
-            }
-            if (state.rows[ri][11] && !state.rows[ri][10]) {
+            if (state.rows[ri][11] && !state.rows[ri][10])
               candidates.push(rowKey(ri, 11));
+          }
+          state.scratch.forEach((x, i) => { if (x) candidates.push(scratchKey(i)); });
+          const valid = new Set(candidates), seen = new Set(), order = [];
+          if (Array.isArray(saved)) saved.forEach(key => {
+            if (typeof key === 'string' && valid.has(key) && !seen.has(key)) {
+              seen.add(key); order.push(key);
             }
-          }
-          state.scratch.forEach((marked, i) => {
-            if (marked) candidates.push(scratchKey(i));
           });
-          const available = new Set(candidates);
-          const result = [], seen = new Set();
-          if (Array.isArray(savedOrder)) {
-            savedOrder.forEach(key => {
-              if (typeof key === 'string' && available.has(key) && !seen.has(key)) {
-                result.push(key);
-                seen.add(key);
-              }
-            });
-          }
-          candidates.forEach(key => { if (!seen.has(key)) result.push(key); });
-          state.markOrder = result;
+          candidates.forEach(key => { if (!seen.has(key)) order.push(key); });
+          state.markOrder = order;
         }
-
         const gameRows = () => Array.from(grid.querySelectorAll(".game-row"));
         // GAME END: Two marked padlocks or the fourth Scratch mark ends play.
         // The reversible lock rules allow the relevant last marks to be undone.
@@ -772,7 +765,6 @@
           if (scratchFinished()) return;
           const row = state.rows[ri];
           const key = rowKey(ri, ci);
-          // Only the latest manually placed X can be removed, across all rows.
           if (row[ci] && !newest(key)) return;
           if (ci === 11) {
             // Only a manually marked padlock can be unchecked directly.
@@ -847,8 +839,6 @@
               else if (twoClosed) locked = !(c === 10 && row[10]);
               else if (row[11]) locked = !(c === 10 && row[10]);
               else locked = behindX || needsFive;
-              // An older X is always locked. The latest X remains undoable,
-              // even when two padlocks or four scratches end the game.
               if (marked) locked = !newest(rowKey(ri, c));
               b.disabled = locked;
               b.classList.toggle("locked", locked);
