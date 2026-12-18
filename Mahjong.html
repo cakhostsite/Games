@@ -39,8 +39,7 @@
   td.player-result, th.player-header { text-align:right; white-space:nowrap; overflow:hidden; padding-right:8px; }
   .adjust-controls { display:flex; flex-wrap:nowrap; justify-content:center; gap:6px; white-space:nowrap; }
   .adjust-controls button { flex:0 0 46px; width:46px; padding:5px 0; font-size:23px; font-weight:bold; line-height:1; background:#f5f6f7; color:#111; border:1px solid #808080; border-radius:5px; }
-  /* Prevent double-tap zoom on rapid Score/Flower minus and plus taps.
-     Normal scrolling and pinch zoom remain available. */
+  /* Allow rapid Score and Flower +/- taps without double-tap zoom. */
   .adjust-controls button {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
@@ -158,7 +157,7 @@
   <tbody id="tableBody"></tbody>
 </table>
 </div>
-<div class="version">Version 2.0&nbsp; | &nbsp;Last updated: December 18, 2026</div>
+<div class="version">Version 2.1&nbsp; | &nbsp;Last updated: December 18, 2026</div>
 <script>
 (() => {
   'use strict';
@@ -364,7 +363,16 @@
   }
   for(let i=0;i<16;i++)addRow(i);
   refreshNames();load();showActive();calculate();
-  [1,2,3,4].forEach(i=>byId('name'+i).addEventListener('input',()=>{refreshNames();save();}));
+  // Automatically select a player's full name when its edit box receives focus.
+  [1,2,3,4].forEach(i => {
+    const input = byId('name'+i);
+    input.addEventListener('focus', () => {
+      requestAnimationFrame(() => {
+        if (document.activeElement === input) input.select();
+      });
+    });
+    input.addEventListener('input', () => { refreshNames(); save(); });
+  });
   byId('newGameBtn').addEventListener('click',newGame);
   byId('previousHand').addEventListener('click',()=>navigate(-1));
   byId('nextHand').addEventListener('click',()=>navigate(1));
