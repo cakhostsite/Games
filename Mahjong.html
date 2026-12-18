@@ -39,6 +39,14 @@
   td.player-result, th.player-header { text-align:right; white-space:nowrap; overflow:hidden; padding-right:8px; }
   .adjust-controls { display:flex; flex-wrap:nowrap; justify-content:center; gap:6px; white-space:nowrap; }
   .adjust-controls button { flex:0 0 46px; width:46px; padding:5px 0; font-size:23px; font-weight:bold; line-height:1; background:#f5f6f7; color:#111; border:1px solid #808080; border-radius:5px; }
+  /* Prevent double-tap zoom on rapid Score/Flower minus and plus taps.
+     Normal scrolling and pinch zoom remain available. */
+  .adjust-controls button {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
   .navigation-header { text-align:center; padding:4px 7px; }
   .hand-navigation { display:flex; align-items:center; justify-content:flex-end; gap:9px; white-space:nowrap; width:100%; }
   .hand-nav-btn { display:inline-flex; justify-content:center; align-items:center; gap:7px; flex:none; min-height:40px; padding:6px 13px; font-weight:bold; white-space:nowrap; }
