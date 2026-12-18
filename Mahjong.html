@@ -39,7 +39,7 @@
   td.player-result, th.player-header { text-align:right; white-space:nowrap; overflow:hidden; padding-right:8px; }
   .adjust-controls { display:flex; flex-wrap:nowrap; justify-content:center; gap:6px; white-space:nowrap; }
   .adjust-controls button { flex:0 0 46px; width:46px; padding:5px 0; font-size:23px; font-weight:bold; line-height:1; background:#f5f6f7; color:#111; border:1px solid #808080; border-radius:5px; }
-  /* Allow rapid Score and Flower +/- taps without double-tap zoom. */
+  /* Support consecutive Score and Flower taps without double-tap zoom. */
   .adjust-controls button {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
@@ -297,7 +297,7 @@
       const winnerIndex=Number.parseInt(winner.replace('Player ',''),10)-1;
       // Keep all four player score cells blank until the hand is complete.
       const complete=winnerIndex>=0 && winnerIndex<4 && Boolean(source)
-        && Number.isInteger(score) && score>1 && /^\d+$/.test(f.score.value.trim());
+        && Number.isInteger(score) && /^\d+$/.test(f.score.value.trim());
       if(complete) {
         row.classList.add('winner-row');
         if(score<8) {
@@ -363,7 +363,7 @@
   }
   for(let i=0;i<16;i++)addRow(i);
   refreshNames();load();showActive();calculate();
-  // Automatically select a player's full name when its edit box receives focus.
+  // Select all existing player-name text when the input gains focus.
   [1,2,3,4].forEach(i => {
     const input = byId('name'+i);
     input.addEventListener('focus', () => {
