@@ -143,10 +143,10 @@
       .cell:disabled {
         cursor: not-allowed;
       }
-      .cell.locked.marked { filter: grayscale(0.55) brightness(0.82); opacity: 0.62; }
+      .cell.locked.marked { filter: grayscale(0.25) brightness(1.18); opacity: 1; }
       .cell.locked:not(.marked) {
-        filter: brightness(0.78);
-        opacity: 0.68;
+        filter: brightness(1.18);
+        opacity: 1;
       }
       .cell:focus-visible,
       select:focus-visible,
@@ -224,14 +224,15 @@
       .total-score {
         font-weight: 900;
       }
-      /* Outline the 4 x 10 number area and the 4 x 2 final-number/padlock area. */
+      /* Only retain the divider between number columns 10 and 11. */
       .group-border {
         position: absolute;
-        border: 3px solid #263747;
-        border-radius: 9px;
+        border: none;
+        border-radius: 0;
         pointer-events: none;
         z-index: 2;
       }
+      #mainBorder { border-right: 5px solid #263747; }
       /* Show a high-contrast final-score overlay only when the game is locked. */
       .final-score-banner {
         position: absolute;
@@ -426,7 +427,7 @@
         </div>
       </div>
       <footer class="version-info">
-        Version 1.4 &nbsp;|&nbsp; Last updated: December 21, 2026
+        Version 1.4 &nbsp;|&nbsp; Last updated: December 16, 2026
       </footer>
     </main>
     <script>
