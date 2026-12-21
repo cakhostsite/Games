@@ -26,17 +26,17 @@
   .settingsActions { display:flex;justify-content:flex-end;gap:12px;margin-top:22px; }
   .settingsActions button { cursor:pointer; }
   .tableWrap { overflow:auto; max-width:100%; }
-  table { border-collapse:collapse; min-width:max-content; table-layout:fixed; }
+  table { border-collapse:collapse; min-width:max-content; table-layout:auto; }
   th, td { border:1px solid #ccc; padding:4px; text-align:center; font-size:24px; min-width:100px; }
   /* Player column: original 220px including controls, reduced by 25% to 165px. */
-  .stickyPlayer { position:sticky; left:0; width:210px; min-width:210px; max-width:210px; background:white; z-index:100; text-align:left; }
+  .stickyPlayer { position:sticky; left:0; width:auto; min-width:210px; background:white; z-index:100; text-align:left; }
   .playerName { font-weight:700; width:145px; max-width:calc(100% - 45px); font-size:24px; border:none; text-align:left; }
   .scoreInput { width:100px; font-size:24px; text-align:center; box-sizing:border-box; }
   thead th { position:sticky; top:0; background:#dbeafe; z-index:20; }
   thead .stickyPlayer { z-index:110; background:#dbeafe; padding-left:10px; }
   /* Requested order: Player, +/-, Total, then hands. */
-  .stickyAdjust { position:sticky; left:210px; min-width:120px; background:white; z-index:99; }
-  .stickyTotal { font-weight:800; position:sticky; left:339px; min-width:100px; background:white; z-index:98; }
+  .stickyAdjust { position:sticky; left:var(--player-col-width, 210px); width:120px; min-width:120px; max-width:120px; background:white; z-index:99; }
+  .stickyTotal { font-weight:800; position:sticky; left:calc(var(--player-col-width, 210px) + var(--adjust-col-width, 129px)); width:100px; min-width:100px; max-width:100px; background:white; z-index:98; }
   thead .stickyAdjust { background:#dbeafe; z-index:109; }
   thead .stickyTotal { background:#dbeafe; z-index:108; }
   .adjustCell { white-space:nowrap; }
@@ -84,6 +84,13 @@
   .actionsRow button { cursor:pointer; font-weight:bold; }
   .actionsRow .addPlayerCell { text-align:left; position:static; }
   .actionsRow .addHandCell { text-align:left; padding-left:18px; }
+  /* Keep all five bottom-row controls on one line, grouped at opposite edges. */
+  .actionsRow .bottomControls { padding:8px; text-align:left; white-space:nowrap; min-width:320px; }
+  .actionsRow .bottomControlsLayout { display:flex; flex-direction:row; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:12px; width:100%; }
+  .actionsRow .playerActions, .actionsRow .roundActions { display:flex; flex-direction:row; flex-wrap:nowrap; align-items:center; gap:4px; flex-shrink:0; }
+  .actionsRow .roundActions { margin-left:auto; justify-content:flex-end; }
+  .actionsRow .actionIcon { flex:0 0 54px; }
+
 </style>
 </head>
 <body>
@@ -107,11 +114,11 @@
     <tbody id="tableBody"></tbody>
   </table>
 </div>
-<div class="footerInfo" id="footerInfo">Version 3.1 | Last Updated: 2026-12-16</div>
+<div class="footerInfo" id="footerInfo">Version 3.2 | Last Updated: December 21, 2026</div>
 <script>
 /* Existing localStorage key retained so saved games load unchanged. */
-const APP_VERSION="3.1";
-const LAST_UPDATED="2026-12-16";
+const APP_VERSION="3.2";
+const LAST_UPDATED="December 21, 2026";
 const STORAGE_KEY="runningScoreSheetV2";
 let data={players:["Player 1","Player 2"],hands:[["",""]],winMode:"high",activePlayerIndex:0,allowRotate:true,allowActivate:true,showActivePlayer:true,rotateEachRound:false};
 function saveData(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
@@ -171,6 +178,10 @@ function previousRound(){
 function addPlayer(){
   data.players.push("Player "+(data.players.length+1));
   data.hands.forEach(hand=>hand.push(""));render();saveData();
+  // Immediately edit the newly inserted player name.
+  const inputs=document.querySelectorAll("#tableBody .playerName");
+  const input=inputs[inputs.length-1];
+  if(input){input.focus();input.select();}
 }
 function deletePlayer(index){
   if(data.players.length<=1){alert("At least one player must remain.");return;}
@@ -193,7 +204,17 @@ function newGame(){
 function updatePlayerName(index,value){data.players[index]=value.trim()||`Player ${index+1}`;saveData();}
 function updateScore(playerIndex,handIndex,value){data.hands[handIndex][playerIndex]=value;calculate();saveData();}
 function escapeHtml(text){return String(text).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;");}
-function render(){renderPlayers();calculate();}
+function updateStickyOffsets(){
+  const row=document.querySelector("#tableBody tr:not(.actionsRow)");
+  if(!row)return;
+  const playerWidth=row.cells[0].getBoundingClientRect().width;
+  const adjustWidth=row.cells[1].getBoundingClientRect().width;
+  const table=document.getElementById("scoreTable");
+  table.style.setProperty("--player-col-width",playerWidth+"px");
+  table.style.setProperty("--adjust-col-width",adjustWidth+"px");
+}
+function render(){renderPlayers();calculate();updateStickyOffsets();}
+window.addEventListener("resize",updateStickyOffsets);
 function renderPlayers(){
   let html="";
   data.players.forEach((player,playerIndex)=>{
@@ -207,11 +228,10 @@ function renderPlayers(){
     });
     html+="</tr>";
   });
-  /* Two merged cells: Player +/- and Total plus all current hands. */
+    /* Single bottom cell spans only Player, -/+ and Total. */
   html+=`<tr class="actionsRow">
-    <td class="addPlayerCell" colspan="2"><button type="button" class="actionIcon" onclick="rotatePlayers()" aria-label="Rotate Players" title="Rotate Players" ><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="14" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M5 37c0-9 5-14 13-14 5 0 9 2 11 6M32 9a17 17 0 0 1 6 25l-9-1 5-8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></button> <button type="button" class="actionIcon" onclick="nextActivePlayer()" aria-label="Next Active Player" title="Next Active Player" ><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="16" cy="13" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M3 37c0-9 5-14 13-14 6 0 10 3 12 8M37 11v29m-7-7 7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button> <button type="button" class="actionIcon" onclick="addPlayer()" aria-label="Add Player" title="Add Player" ><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="14" r="8" fill="none" stroke="currentColor" stroke-width="4"/><path d="M4 39c0-10 6-15 14-15s14 5 14 15M38 25v17M29 33h18" fill="none" stroke="currentColor" stroke-width="4"/></svg></button></td>
-    <td class="addHandCell" colspan="${data.hands.length+1}"><button type="button" class="actionIcon" onclick="previousRound()" aria-label="Previous Round" title="Previous Round" ${data.hands.length<=1?'disabled':''}><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="30" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 17 9 24l8 7M10 24h26" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button> <button type="button" class="actionIcon" onclick="addHand()" aria-label="Next Round" title="Next Round" ><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="30" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="m31 17 8 7-8 7M38 24H12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button></td>
-  </tr>`;
+    <td class="bottomControls" colspan="3"><div class="bottomControlsLayout"><div class="playerActions"><button type="button" class="actionIcon" onclick="rotatePlayers()" aria-label="Rotate Players" title="Rotate Players" ><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="14" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M5 37c0-9 5-14 13-14 5 0 9 2 11 6M32 9a17 17 0 0 1 6 25l-9-1 5-8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></button> <button type="button" class="actionIcon" onclick="nextActivePlayer()" aria-label="Next Active Player" title="Next Active Player" ><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="16" cy="13" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M3 37c0-9 5-14 13-14 6 0 10 3 12 8M37 11v29m-7-7 7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button> <button type="button" class="actionIcon" onclick="addPlayer()" aria-label="Add Player" title="Add Player" ><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="14" r="8" fill="none" stroke="currentColor" stroke-width="4"/><path d="M4 39c0-10 6-15 14-15s14 5 14 15M38 25v17M29 33h18" fill="none" stroke="currentColor" stroke-width="4"/></svg></button></div><div class="roundActions"><button type="button" class="actionIcon" onclick="previousRound()" aria-label="Previous Round" title="Previous Round" ${data.hands.length<=1?'disabled':''}><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="30" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 17 9 24l8 7M10 24h26" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button> <button type="button" class="actionIcon" onclick="addHand()" aria-label="Next Round" title="Next Round" ><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="30" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="m31 17 8 7-8 7M38 24H12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button></div></div></td>  
+    </tr>`;
   document.getElementById("tableBody").innerHTML=html;
   document.querySelectorAll('[aria-label="Rotate Players"]').forEach(b=>b.hidden=!data.allowRotate);
   document.querySelectorAll('[aria-label="Next Active Player"]').forEach(b=>b.hidden=!data.allowActivate);
