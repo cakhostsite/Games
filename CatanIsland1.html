@@ -43,34 +43,44 @@ body{
 }
 
 
-#newGameBtn{
-
+/* Home and New Game share the original New Game vertical position. */
+.gameTopControls {
     position:absolute;
-
     top:1.5%;
-
     left:50%;
-
     transform:translateX(-50%);
-
-    width:clamp(120px,25vw,240px);
-    height:clamp(36px,7vw,72px);
-
-    border:none;
-    border-radius:10px;
-
-    background:#cc0000;
-    color:white;
-
-    font-weight:bold;
-
-    font-size:clamp(16px,4vw,36px);
-
-    cursor:pointer;
-
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:clamp(8px,1.5vw,18px);
     z-index:1000;
 }
-
+#homeBtn, #newGameBtn {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    flex:none;
+    width:clamp(48px,7vw,72px);
+    height:clamp(36px,7vw,72px);
+    border:0;
+    border-radius:10px;
+    color:white;
+    text-decoration:none;
+    cursor:pointer;
+    touch-action:manipulation;
+}
+#homeBtn { background:#315d82; }
+#newGameBtn { background:#cc0000; }
+#homeBtn:active { background:#234660; }
+#newGameBtn:active { background:#990000; }
+#homeBtn:focus-visible, #newGameBtn:focus-visible {
+    outline:3px solid #ffbf32;
+    outline-offset:2px;
+}
+#homeBtn svg, #newGameBtn svg {
+    width:clamp(25px,4vw,38px);
+    height:clamp(25px,4vw,38px);
+}
 #versionInfo{
     position:absolute;
 
@@ -312,8 +322,8 @@ body{
     touch-action:manipulation;
     -webkit-tap-highlight-color:transparent;
 }
-#previousHandBtn { left:13%; }
-#nextHandBtn { right:13%; }
+#previousHandBtn { left:10%; }
+#nextHandBtn { right:10%; }
 .handNavBtn svg {
     display:block;
     width:75%;
@@ -369,10 +379,21 @@ body{
         src="CatanIsland1Image.png"
         alt="Catan Island One">
 
-      <button id="newGameBtn" type="button">
-            New Game
-      </button>     
- 
+    <!-- Centered Home and New Game icon buttons. No external images needed. -->
+    <div class="gameTopControls">
+        <a id="homeBtn" href="index.html" aria-label="Home" title="Home">
+            <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                <path d="M5 23 24 7l19 16" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M11 21v21h26V21M20 42V29h8v13" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </a>
+        <button id="newGameBtn" type="button" aria-label="New Game" title="New Game">
+            <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+                <path d="M38 15A17 17 0 1 0 41 27" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+                <path d="M37 5v13H24" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </button>
+    </div>
 
     <!-- HAND NAVIGATION: Previous reopens the latest committed hand;
          Next commits the active hand, exactly like the H buttons. -->
@@ -395,7 +416,7 @@ body{
       <div id="finalScoreBanner" role="status" aria-live="polite"
            aria-atomic="true" aria-hidden="true"></div>
 
-      <div id="versionInfo">Version 3.1 • Last Updated 2026-12-18</div>
+      <div id="versionInfo">Version 3.2 • Last Updated 2026-12-16</div>
 </div>
 
 <script>
