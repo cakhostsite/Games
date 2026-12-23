@@ -143,9 +143,9 @@
       .cell:disabled {
         cursor: not-allowed;
       }
-      .cell.locked.marked { filter: grayscale(0.25) brightness(1.18); opacity: 1; }
+      .cell.locked.marked { filter: grayscale(0.25) brightness(1.77); opacity: 1; }
       .cell.locked:not(.marked) {
-        filter: brightness(1.18);
+        filter: brightness(1.77);
         opacity: 1;
       }
       .cell:focus-visible,
@@ -375,7 +375,9 @@
         color: #000 !important;
         -webkit-text-fill-color: #000 !important;
       }
-    </style>
+    /* Future Scratch cells stay visible with the same light border as the active cell. */
+.cell.scratch-cell.future-scratch{filter:none!important;opacity:1!important;border:2px solid #0005}
+</style>
   </head>
   <body>
     <!-- UI: Game controls, four scoring rows, Scratch row, then Total Score. -->
@@ -427,7 +429,7 @@
         </div>
       </div>
       <footer class="version-info">
-        Version 1.4 &nbsp;|&nbsp; Last updated: December 16, 2026
+        Version: 1.5 | Last Updated: December 23, 2026
       </footer>
     </main>
     <script>
@@ -897,6 +899,7 @@
             const globallyLocked = marked ? !newest(scratchKey(i)) : locked;
             b.disabled = globallyLocked;
             b.classList.toggle("locked", globallyLocked);
+              b.classList.toggle("future-scratch", !marked && firstBlank >= 0 && i > firstBlank);
             b.classList.toggle("marked", marked);
             b.setAttribute("aria-pressed", String(marked));
             b.setAttribute(

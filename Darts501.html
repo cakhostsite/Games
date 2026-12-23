@@ -1,0 +1,274 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>501 Darts</title><style>
+:root{font-family:system-ui,sans-serif;color-scheme:light dark}body{margin:0;background:light-dark(#f4f6f7,#152126);color:light-dark(#17272d,#f2f5f5)}main{max-width:650px;margin:auto;padding:14px}h1{text-align:center;margin:8px}svg{width:100%;max-width:510px;display:block;margin:auto;touch-action:manipulation;cursor:crosshair}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:12px 0}button,select,input{font:inherit;padding:9px;border:1px solid #8b9a9f;border-radius:8px}button{cursor:pointer;background:light-dark(#fff,#34464d);color:inherit}button.primary{background:#167455;color:white}.status{background:light-dark(#e1f2e8,#23493b);padding:14px;text-align:center;border-radius:12px}.players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.player{border:2px solid #829398;border-radius:10px;padding:10px;min-width:0}.player.active{border-color:#20a76f;background:light-dark(#e1f6e9,#214536)}.player input{width:100%;box-sizing:border-box;background:light-dark(white,#34464d);color:inherit}.score{font-size:34px;font-weight:800;color:light-dark(#126447,#84e5b9)}.small{font-size:12px;opacity:.8}.log{max-height:180px;overflow:auto;border:1px solid #899;border-radius:8px;padding:8px}.entry{padding:5px;border-bottom:1px solid #8995}dialog{border:0;border-radius:15px;padding:22px;width:min(85vw,420px);max-height:80vh;background:light-dark(white,#24363e);color:inherit}dialog::backdrop{background:#0009}.route{font-size:23px;font-weight:800;color:light-dark(#126447,#85e4b9);margin:12px 0}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid orange}@media(max-width:350px){.players{grid-template-columns:1fr}}
+
+/* iPad Mini: compact player table at left and dartboard upper right. */
+main{max-width:1180px;padding:clamp(10px,2vw,20px)}
+.gameLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.leftPanel,.rightPanel{min-width:0}
+#board{width:100%;max-width:540px;aspect-ratio:1;height:auto;margin:0 auto}
+#liveSuggestion{text-align:center;font-size:clamp(16px,1.9vw,22px);font-weight:800;white-space:nowrap;margin:10px 0}
+.playersTable{width:max-content;max-width:100%;border-collapse:collapse;table-layout:auto;margin:12px 0}
+.playersTable td{border:1px solid #a4b0b5;padding:8px;text-align:left}
+.playersTable td:nth-child(1){width:166px}.playersTable td:nth-child(2){min-width:110px}.playersTable td:nth-child(3){min-width:116px;text-align:center;white-space:nowrap}
+.playersTable tr.active{background:light-dark(#e1f6e9,#214536);outline:2px solid #20a76f}
+.playersTable input{width:150px;max-width:100%;min-width:0;box-sizing:border-box;font-size:18px;min-height:48px}
+.playersTable .points{text-align:right;font-weight:800;font-size:clamp(26px,3vw,38px)}
+.endTurnIcon,.addPlayerIcon{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;padding:7px;touch-action:manipulation}
+.endTurnIcon svg,.addPlayerIcon svg{width:34px;height:34px}
+.addRow td{text-align:left!important}
+.row{justify-content:flex-start;gap:10px}
+@media(max-width:680px){.gameLayout{grid-template-columns:1fr}.rightPanel{grid-row:1}.leftPanel{grid-row:2}}
+.dartValues{font-size:clamp(13px,1.5vw,18px);font-weight:600;white-space:nowrap;margin-top:3px;color:inherit}
+/* Icon controls use the same Home/New Game symbols as the other score sheets. */
+.topControls{justify-content:flex-start;gap:10px}
+.toolbarIcon{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;padding:8px;border-radius:8px;box-sizing:border-box;touch-action:manipulation}
+.toolbarIcon svg{width:30px;height:30px}
+.homeIcon{background:#315d82;color:white;text-decoration:none}
+.newGameIcon{background:#fecaca;border-color:#cc0000;color:#7f1d1d}
+.undoIcon{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;padding:7px;margin-right:4px;touch-action:manipulation}
+.undoIcon svg{width:34px;height:34px}
+.undoIcon:disabled{opacity:.35}
+/* Round history: newest round first, compact on iPad Mini. */
+.historyToggle{display:inline-flex;align-items:center;gap:9px;font-size:20px;font-weight:700;margin:12px 0;cursor:pointer}
+.historyToggle input{width:23px;height:23px;accent-color:#167455}
+.historyWrap[hidden]{display:none!important}
+.historyResult{display:flex;align-items:center;justify-content:flex-start;gap:5px;white-space:nowrap;font-size:16px}
+.historyWrap{overflow-x:auto;max-width:100%;margin:10px 0}
+#historyTable{width:max-content;max-width:none;border-collapse:collapse;min-width:0;table-layout:auto}
+#historyTable th,#historyTable td{border:1px solid #8b9a9f;padding:5px 7px;text-align:center;vertical-align:middle;white-space:nowrap;width:1%;}
+#historyTable thead th{background:light-dark(#dce9ed,#30444c);font-weight:800}
+#historyTable th:first-child{width:1%;min-width:0}
+#historyTable td strong{font-size:inherit}
+.historyDarts{font-size:inherit;white-space:nowrap;margin-top:0;text-align:left}
+.bustDart,.bustScore{color:#c00000!important;-webkit-text-fill-color:#c00000!important;font-weight:900}
+#winBanner{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;max-width:calc(100vw - 32px);box-sizing:border-box;padding:22px 28px;border:6px solid #f28c18;border-radius:18px;background:#fff;color:#111;font-size:clamp(24px,4vw,42px);font-weight:900;text-align:center;box-shadow:0 8px 30px #0007}
+#winBanner[hidden]{display:none!important}
+/* Player setup controls, shown only before the first dart. */
+.playerNameWrap{display:flex;align-items:center;gap:5px}
+.playerNameWrap input{min-width:0}
+.removePlayer{border:0;background:transparent;color:#c62828;font-size:24px;font-weight:800;padding:2px 6px;line-height:1;flex:none}
+.addPlayerIcon{width:46px;height:44px;display:inline-flex;align-items:center;justify-content:center;color:#167455}
+.addPlayerIcon svg{width:32px;height:32px;cursor:pointer}
+.playersTable .addPlayerRow td{padding:5px 8px}
+/* Limit player list to the bottom of the checkout suggestion. */
+.playerScroll{overflow-y:auto;overflow-x:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0;max-width:100%}
+.playerScroll .playersTable{margin:0}
+/* Swap the two desktop/tablet panels; preserve their original internal alignment. */
+@media(min-width:681px){.rightPanel{grid-column:1;grid-row:1}.leftPanel{grid-column:2;grid-row:1}}
+/* Player rotation and addition controls share one row. */
+.rotatePlayerIcon{margin-right:10px;color:#167455}
+/* Player names blend into their table cells until editing. */
+.playersTable input{background:transparent;border-color:transparent;box-shadow:none;color:inherit}
+.playersTable input:focus{background:light-dark(#fff,#34464d);border-color:#6b8795;outline:3px solid #2563eb;outline-offset:0}
+/* Match player-name font to the remaining-score font. */
+.playersTable input{font-size:clamp(26px,3vw,38px);font-weight:800}
+/* Player column is sized dynamically from the widest name. */
+.playersTable td:first-child{width:var(--player-col-width,220px)}
+.playersTable .playerNameWrap input{width:var(--player-input-width,170px);max-width:none}
+/* Version information beneath Round History. */
+.versionFooter{font-size:12px;opacity:.8;margin:12px 0;text-align:left}
+</style></head><body><div id="winBanner" role="status" aria-live="assertive" hidden></div><main><div class="gameLayout"><section class="leftPanel"><div class="row topControls"><a class="toolbarIcon homeIcon" href="index.html" aria-label="Home" title="Home"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 23 24 7l19 16M11 21v21h26V21M20 42V29h8v13" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg></a><button class="toolbarIcon newGameIcon" id="new" aria-label="New Game" title="New Game"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38 15A17 17 0 1 0 41 27M37 5v13H24" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button></div><div id="playerScroll" class="playerScroll" tabindex="0" aria-label="Scrollable players list"><table id="players" class="playersTable" aria-label="Players and remaining points"><tbody id="playerRows"></tbody></table></div><label class="historyToggle"><input id="showHistory" type="checkbox"> Round History</label></section><section class="rightPanel"><svg id="board" viewBox="-225 -225 450 450" aria-label="Tap dartboard to score" role="img"><circle r="217" fill="#252525"/><circle r="204" fill="#111"/><g id="sectors"></g><circle r="42" fill="#168657" stroke="#ddd"/><circle r="18" fill="#cc3434" stroke="#ddd"/><g id="labels" pointer-events="none"></g><circle id="marker" r="5" fill="#ffdf35" stroke="#111" stroke-width="1.5" visibility="hidden" pointer-events="none"/><text id="dartOverlay" x="0" y="0" text-anchor="middle" dominant-baseline="middle" font-size="160" font-weight="900" fill="#fff" stroke="#111" stroke-width="2" paint-order="stroke" opacity="0" pointer-events="none" aria-hidden="true"></text></svg><div id="liveSuggestion" aria-live="polite">Suggestion: None</div></section></div><div class="historyWrap" id="historyContainer" hidden><table id="historyTable" aria-label="Round history"><thead id="historyHead"></thead><tbody id="historyBody"></tbody></table></div><div class="versionFooter">Version: 1.0 | Last Updated: December 23, 2026</div></main><script>
+(()=>{'use strict';const $=s=>document.querySelector(s),ns='http://www.w3.org/2000/svg',numbers=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];let players=[],current=0,darts=[],start=501,history=[],log=[],won=false,roundNumber=1,rounds=[],gameStarted=false;function pt(r,a){let t=a*Math.PI/180;return [r*Math.sin(t),-r*Math.cos(t)]}function path(ri,ro,a,b){let p=pt(ro,a),q=pt(ro,b),u=pt(ri,b),v=pt(ri,a);return `M${p} A${ro} ${ro} 0 0 1 ${q} L${u} A${ri} ${ri} 0 0 0 ${v} Z`}function el(tag,attrs,parent){let e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));parent.append(e);return e}for(let i=0;i<20;i++){let a=i*18-9,b=a+18;for(let [ri,ro,ring] of [[42,91,'single'],[91,121,'triple'],[121,156,'single'],[156,186,'double']]){let red=i%2===0,color=ring==='single'?(red?'#e9dcc0':'#202322'):(red?'#c83236':'#178657');el('path',{d:path(ri,ro,a,b),fill:color,stroke:'#999','stroke-width':'.7'},$('#sectors'))}let p=pt(197,i*18),t=el('text',{x:p[0],y:p[1]+5,'text-anchor':'middle',fill:'white','font-size':15,'font-weight':'bold'},$('#labels'));t.textContent=numbers[i]}
+const STORAGE_KEY='Darts501.game.v1';
+  function snapshot(){return JSON.stringify({players,current,darts,start,log,won,roundNumber,rounds,gameStarted})}
+  function persistGame(){
+   try{localStorage.setItem(STORAGE_KEY,JSON.stringify({players,current,darts,start,history,log,won,roundNumber,rounds,gameStarted,showHistory:$('#showHistory').checked}));}
+   catch(error){console.warn('Unable to save darts game:',error)}
+  }
+  function loadSavedGame(){
+   try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(raw){
+     const saved=JSON.parse(raw);
+     if(Array.isArray(saved.players)&&saved.players.length>=2&&saved.players.length<=10&&
+        saved.players.every(p=>typeof p.name==='string'&&Number.isFinite(p.score))&&
+        Number.isInteger(saved.current)&&saved.current>=0&&saved.current<saved.players.length&&
+        Array.isArray(saved.darts)&&Array.isArray(saved.rounds)&&Array.isArray(saved.history)){
+      ({players,current,darts,start,history,log,won,roundNumber,rounds,gameStarted}=saved);
+      log=Array.isArray(log)?log:[];
+      won=Boolean(won);gameStarted=Boolean(gameStarted);roundNumber=Number.isInteger(roundNumber)&&roundNumber>0?roundNumber:1;
+      $('#showHistory').checked=Boolean(saved.showHistory);
+      $('#historyContainer').hidden=!saved.showHistory;
+      render();return;
+     }
+    }
+   }catch(error){console.warn('Unable to restore darts game:',error)}
+   reset();
+  }
+  function save(){history.push(snapshot())}function render(message){
+ const banner=$('#winBanner');banner.hidden=!won;if(won)banner.textContent=players[current].name+' Wins in '+roundNumber+' Rounds!';
+ updateSuggestion();
+ const body=$('#playerRows');body.replaceChildren();
+ // Measure the widest player name using the input's actual font.
+ const probe=document.createElement('canvas').getContext('2d');
+ const style=getComputedStyle(document.querySelector('.playersTable input')||document.body);
+ const fontSize=Math.max(26,Math.min(38,window.innerWidth*.03));
+ probe.font=`800 ${fontSize}px ${style.fontFamily||'system-ui, sans-serif'}`;
+ const widest=Math.max(...players.map(p=>probe.measureText(p.name||'').width),90);
+ const nameWidth=Math.ceil(widest*1.25+16);
+ const colWidth=nameWidth+(players.length>2&&!gameStarted?42:0)+20;
+ const table=$('#players');table.style.setProperty('--player-input-width',nameWidth+'px');table.style.setProperty('--player-col-width',colWidth+'px');
+ players.forEach((p,i)=>{
+  const tr=document.createElement('tr');if(i===current)tr.className='active';
+  const nameCell=document.createElement('td');
+  const inp=document.createElement('input');inp.value=p.name;inp.setAttribute('aria-label','Player '+(i+1)+' name');
+  inp.addEventListener('focus',()=>inp.select());
+  inp.addEventListener('change',()=>{p.name=inp.value.trim()||'Player '+(i+1);render()});
+  const nameWrap=document.createElement('div');nameWrap.className='playerNameWrap';nameWrap.append(inp);
+  if(!gameStarted && players.length>2){
+   const remove=document.createElement('button');remove.type='button';remove.className='removePlayer';remove.textContent='×';remove.title='Remove player';remove.setAttribute('aria-label','Remove '+p.name);
+   remove.addEventListener('click',()=>{if(gameStarted||players.length<=2)return;players.splice(i,1);current=0;render()});nameWrap.append(remove);
+  }
+  nameCell.append(nameWrap);
+  const points=document.createElement('td');points.className='points';
+  const remaining=document.createElement('div');remaining.textContent=p.score;points.append(remaining);
+  // Display only the current player's darts in the current turn.
+  const displayedDarts=(i===current && darts.length)?darts:(p.lastDarts||[]);
+  if(displayedDarts.length){
+    const thrown=document.createElement('div');thrown.className='dartValues';
+    thrown.textContent=displayedDarts.map(d=>{
+      const hit=d.replace(/ \(\d+\)$/,'');
+      if(hit.startsWith('Double '))return 'D'+hit.slice(7);
+      if(hit.startsWith('Triple '))return 'T'+hit.slice(7);
+      if(hit.startsWith('Single '))return hit.slice(7);
+      if(hit==='Inner bull')return 'Bull';
+      if(hit==='Outer bull')return '25';
+      return hit;
+    }).join(' → ');
+    points.append(thrown);
+  }
+  const turnCell=document.createElement('td');
+  if(i===current){
+   const end=document.createElement('button');end.type='button';end.className='endTurnIcon';end.title='End Turn';end.setAttribute('aria-label','End turn for '+p.name);
+   end.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 24h27m-10-10 10 10-10 10" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 9v30" stroke="currentColor" stroke-width="4"/></svg>';
+   end.addEventListener('click',endTurn);
+   const undo=document.createElement('button');undo.type='button';undo.className='undoIcon';undo.title='Undo';undo.setAttribute('aria-label','Undo last action');
+   undo.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 12 7 23l11 11M8 23h22a12 12 0 0 1 0 24" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+   undo.disabled=!history.length;undo.addEventListener('click',undoLastAction);
+   turnCell.append(undo);if(!won)turnCell.append(end);
+  }
+  tr.append(nameCell,points,turnCell);body.append(tr);
+ });
+ if(!gameStarted){
+  const row=document.createElement('tr');row.className='addPlayerRow';const cell=document.createElement('td');cell.colSpan=3;
+  const add=document.createElement('button');add.type='button';add.className='addPlayerIcon';add.title='New Player';add.setAttribute('aria-label','New Player');
+  add.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="15" r="8" fill="none" stroke="currentColor" stroke-width="4"/><path d="M3 39c0-10 6-15 15-15 6 0 10 2 13 7M37 26v18M28 35h18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
+  const rotate=document.createElement('button');rotate.type='button';rotate.className='addPlayerIcon rotatePlayerIcon';rotate.title='Rotate Players';rotate.setAttribute('aria-label','Rotate Players');
+  rotate.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="19" cy="15" r="7" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M6 34c1-8 6-12 13-12 5 0 8 2 10 6M35 10a17 17 0 0 1 5 25m0 0v-10m0 10H30" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  rotate.addEventListener('click',()=>{if(gameStarted||players.length<2)return;players.push(players.shift());current=0;render()});
+  cell.append(rotate);
+  if(players.length<10){add.addEventListener('click',addPlayer);cell.append(add)}
+  row.append(cell);body.append(row);
+ }
+ renderRoundHistory();
+ persistGame();
+ // Keep the active player visible without scrolling the entire page.
+ requestAnimationFrame(()=>{
+  const box=document.getElementById('playerScroll');
+  const active=body.querySelector('tr.active');
+  if(!box||!active)return;
+  const boxRect=box.getBoundingClientRect(), rowRect=active.getBoundingClientRect();
+  if(rowRect.top<boxRect.top)box.scrollTop-=boxRect.top-rowRect.top;
+  else if(rowRect.bottom>boxRect.bottom)box.scrollTop+=rowRect.bottom-boxRect.bottom;
+ });
+}
+function addPlayer(){if(gameStarted||players.length>=10)return;players.push({name:'Player '+(players.length+1),score:501,lastDarts:[]});render();const inputs=$$('#playerRows input');const last=inputs[inputs.length-1];if(last){last.focus();last.select()}}
+function $$(selector){return [...document.querySelectorAll(selector)]}
+function endTurn(){if(won)return;gameStarted=true;save();if(darts.length)log.push(players[current].name+': '+darts.join(', ')+' · '+players[current].score+' left');advance();render('Turn ended')}
+/* Keep each player's completed turn in its numbered round. */
+function recordTurn(playerIndex,remaining,turnDarts,bust=false){
+ let round=rounds.find(r=>r.number===roundNumber);
+ if(!round){round={number:roundNumber,results:{}};rounds.push(round)}
+ round.results[playerIndex]={remaining,darts:turnDarts.slice(),bust};
+}
+function compactDart(d){
+ const hit=d.replace(/ \(\d+\)$/,'');
+ if(hit.startsWith('Double '))return 'D'+hit.slice(7);
+ if(hit.startsWith('Triple '))return 'T'+hit.slice(7);
+ if(hit.startsWith('Single '))return hit.slice(7);
+ if(hit==='Inner bull')return 'Bull';
+ if(hit==='Outer bull')return '25';
+ return hit;
+}
+function renderRoundHistory(){
+ const head=$('#historyHead'),body=$('#historyBody');
+ head.replaceChildren();body.replaceChildren();
+ const hr=document.createElement('tr');
+ ['Round',...players.map(p=>p.name)].forEach(label=>{
+  const th=document.createElement('th');th.scope='col';th.textContent=label;hr.append(th);
+ });head.append(hr);
+ rounds.slice().sort((a,b)=>b.number-a.number).forEach(round=>{
+  const tr=document.createElement('tr');
+  const number=document.createElement('th');number.scope='row';number.textContent=round.number;tr.append(number);
+  players.forEach((p,i)=>{
+   const td=document.createElement('td');const result=round.results[i];
+   if(result){
+    const layout=document.createElement('div');layout.className='historyResult';
+    const darts=document.createElement('span');darts.className='historyDarts';
+    result.darts.forEach((hit,index)=>{
+      if(index){darts.append(document.createTextNode(' → '))}
+      const part=document.createElement('span');part.textContent=compactDart(hit);
+      if(result.bust && index===result.darts.length-1)part.className='bustDart';
+      darts.append(part);
+    });
+    const points=document.createElement('strong');points.textContent=result.remaining;
+    if(result.bust){points.className='bustScore';points.title='Bust: score restored to turn start'};
+    layout.append(darts,document.createTextNode(' = '),points);td.append(layout);
+   }tr.append(td);
+  });body.append(tr);
+ });
+}
+function advance(bust=false){
+  // Retain the completed turn beneath this player until their next turn begins.
+    recordTurn(current,players[current].score,darts,bust);
+  players[current].lastDarts=darts.slice();
+  darts=[];
+  current=(current+1)%players.length;
+    if(current===0)roundNumber++;
+  players[current].lastDarts=[];
+  start=players[current].score;
+}let dartOverlayTimer=null;
+function showDartOverlay(label,bust,x,y){
+ const el=$('#dartOverlay');
+ el.setAttribute('x',x);el.setAttribute('y',y);
+ let text=bust?'BUST':label==='Inner bull'?'BULL':label==='Outer bull'?'25':label==='Miss'?'MISS':label.startsWith('Triple ')?'T'+label.slice(7):label.startsWith('Double ')?'D'+label.slice(7):label.startsWith('Single ')?label.slice(7):label;
+ el.textContent=text;
+ el.setAttribute('font-size',text.length>4?'120':'160');
+ el.setAttribute('fill',bust?'#ff6b6b':'#fff');
+ // Keep the complete glyph bounds inside the 450 x 450 SVG viewBox.
+ // Prefer the tap location, shifting only as far as needed to prevent clipping.
+ const edge=12, low=-225+edge, high=225-edge;
+ let box=el.getBBox();
+ if(box.width>high-low || box.height>high-low){
+   const size=Number(el.getAttribute('font-size'));
+   const factor=Math.min((high-low)/Math.max(box.width,1),(high-low)/Math.max(box.height,1));
+   el.setAttribute('font-size',String(Math.floor(size*factor)));
+   box=el.getBBox();
+ }
+ const dx=Math.max(low-box.x,Math.min(0,high-(box.x+box.width)));
+ const dy=Math.max(low-box.y,Math.min(0,high-(box.y+box.height)));
+ el.setAttribute('x',Number(el.getAttribute('x'))+dx);
+ el.setAttribute('y',Number(el.getAttribute('y'))+dy);
+ el.setAttribute('opacity','0.55');
+ clearTimeout(dartOverlayTimer);
+ dartOverlayTimer=setTimeout(()=>el.setAttribute('opacity','0'),1100);
+}
+function throwDart(score,label,isDouble,x,y){if(won)return;gameStarted=true;save();let p=players[current],who=p.name;p.score-=score;darts.push(label+' ('+score+')');let bust=p.score<0||p.score===1||(p.score===0&&!isDouble),msg=label+' = '+score;showDartOverlay(label,bust,x,y);if(bust){p.score=start;log.push(who+': '+darts.join(', ')+' · BUST (restored to '+start+')');advance(true);msg+=' · BUST!'}else if(p.score===0){won=true;recordTurn(current,p.score,darts);log.push(who+': '+darts.join(', ')+' · CHECKOUT!');msg+=' · CHECKOUT!'}else if(darts.length===3){log.push(who+': '+darts.join(', ')+' · '+p.score+' left');advance()}let mark=$('#marker');mark.setAttribute('cx',x);mark.setAttribute('cy',y);mark.setAttribute('visibility','visible');render(msg)}$('#board').addEventListener('click',e=>{if(won)return;let svg=$('#board'),point=svg.createSVGPoint();point.x=e.clientX;point.y=e.clientY;let ctm=svg.getScreenCTM();if(!ctm)return;let p=point.matrixTransform(ctm.inverse()),x=p.x,y=p.y,r=Math.hypot(x,y);if(r>217)return;let angle=(Math.atan2(x,-y)*180/Math.PI+360)%360,n=numbers[Math.floor((angle+9)/18)%20],score=0,label='Miss',dbl=false;if(r<=18){score=50;label='Inner bull';dbl=true}else if(r<=42){score=25;label='Outer bull'}else if(r<186){let ring=r>=156?'Double':r>=121?'Single':r>=91?'Triple':'Single',mult=ring==='Double'?2:ring==='Triple'?3:1;score=n*mult;label=ring+' '+n;dbl=mult===2}throwDart(score,label,dbl,x,y)});
+function reset(){let count=players.length||2,names=players.map(p=>p.name);players=Array.from({length:count},(_,i)=>({name:names[i]||'Player '+(i+1),score:501,lastDarts:[]}));current=0;darts=[];start=501;history=[];log=[];won=false;roundNumber=1;rounds=[];gameStarted=false;$('#marker').setAttribute('visibility','hidden');clearTimeout(dartOverlayTimer);$('#dartOverlay').setAttribute('opacity','0');render('New game started')}$('#new').addEventListener('click',()=>{if(window.confirm('Start New Game?'))reset()});function undoLastAction(){if(!history.length)return;let saved=JSON.parse(history.pop());({players,current,darts,start,log,won}=saved);gameStarted=Boolean(saved.gameStarted);roundNumber=saved.roundNumber||1;rounds=saved.rounds||[];$('#marker').setAttribute('visibility','hidden');render('Last action undone')}
+const options=[];for(let n=1;n<=20;n++)options.push({name:'S'+n,value:n,type:'S'},{name:'D'+n,value:2*n,type:'D'},{name:'T'+n,value:3*n,type:'T'});options.push({name:'25',value:25,type:'S'},{name:'Bull',value:50,type:'D'});const finishes=options.filter(o=>o.type==='D');function rank(o){return o.type==='T'?0:o.type==='S'?1:2}function checkout(score,left){if(score<2||score>170||left<1)return null;let candidates=[];for(let d of finishes){if(d.value===score)candidates.push([d]);if(left>=2)for(let a of options){if(a.value+d.value===score)candidates.push([a,d]);if(left>=3)for(let b of options)if(a.value+b.value+d.value===score)candidates.push([a,b,d])}}candidates.sort((a,b)=>a.length-b.length||rank(a[0])-rank(b[0])||b[0].value-a[0].value||a.map(x=>x.name).join('').localeCompare(b.map(x=>x.name).join('')));return candidates[0]||null}function updateSuggestion(){const el=$('#liveSuggestion');if(!el||!players.length)return;const route=won?null:checkout(players[current].score,3-darts.length);el.textContent='Suggestion: '+(route?route.map(o=>o.name).join(' → '):'None')}function showCheckout(){let p=players[current],score=p.score,left=3-darts.length,body=$('#suggestion');body.replaceChildren();let intro=document.createElement('p');intro.textContent=p.name+' · '+score+' remaining · '+left+' dart'+(left===1?'':'s')+' left this turn';body.append(intro);let route=checkout(score,left),box=document.createElement('div');if(won)box.textContent='Game finished! Start a new game to play again.';else if(route){let title=document.createElement('strong');title.textContent='Suggested checkout';let steps=document.createElement('div');steps.className='route';steps.textContent=route.map(o=>o.name).join(' → ');let detail=document.createElement('div');detail.textContent=route.map(o=>o.value).join(' + ')+' = '+score+' points';box.append(title,steps,detail)}else if(score>170)box.textContent='No checkout available this turn. Aim to reduce your score and leave an even double finish, ideally 40 (D20) or 32 (D16).';else box.textContent='No exact double-out checkout available with '+left+' dart(s). Set up a finish for the next turn.';body.append(box);let note=document.createElement('p');note.className='small';note.textContent='S = Single · D = Double · T = Triple · Bull = 50. Suggestions prioritize fewer darts, then higher opening scores. They are not guaranteed easiest throws.';body.append(note);$('#dialog').showModal()}$('#showHistory').addEventListener('change',e=>{$('#historyContainer').hidden=!e.target.checked;persistGame()});loadSavedGame()})();
+
+/* Keep the player list aligned with the bottom of the dartboard suggestion. */
+(function(){
+ const scroll=document.getElementById('playerScroll');
+ const suggestion=document.getElementById('liveSuggestion');
+ function sizePlayers(){
+  const rect=scroll.getBoundingClientRect();
+  const suggestionRect=suggestion.getBoundingClientRect();
+  const sideBySide=Math.abs(rect.left-suggestionRect.left)>Math.min(rect.width,suggestionRect.width)*0.5 && rect.top<suggestionRect.bottom;
+  scroll.style.maxHeight=sideBySide?Math.max(100,Math.round(suggestionRect.bottom-rect.top))+'px':'min(55vh, 440px)';
+ }
+ window.addEventListener('resize',sizePlayers);
+ if(window.ResizeObserver){new ResizeObserver(sizePlayers).observe(document.getElementById('board'));}
+ requestAnimationFrame(sizePlayers);
+})();
+</script></body></html>

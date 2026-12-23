@@ -1,9 +1,9 @@
 /* Shared Games service worker: four games, launcher, and their images. */
-const CACHE_NAME = "games-offline-v5-dice-toolbar";
+const CACHE_NAME = "games-offline-v6-darts501";
 const CACHE_PREFIX = "games-offline-";
 const FILES = [
   "index.html", "QWIXXScoreSheet.html", "ScoreSheet.html", "Mahjong.html",
-  "CatanIsland1.html", "CatanIsland1Image.png", "RollDiceIcon.png"
+  "CatanIsland1.html", "Darts501.html", "CatanIsland1Image.png", "RollDiceIcon.png"
 ];
 const scope = new URL(self.registration.scope);
 const cachedPaths = new Map(FILES.map(name => {
