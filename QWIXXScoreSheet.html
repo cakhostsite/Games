@@ -143,9 +143,9 @@
       .cell:disabled {
         cursor: not-allowed;
       }
-      .cell.locked.marked { filter: grayscale(0.25) brightness(1.77); opacity: 1; }
+      .cell.locked.marked { filter: brightness(1.125); opacity: 1; }
       .cell.locked:not(.marked) {
-        filter: brightness(1.77);
+        filter: brightness(1.125);
         opacity: 1;
       }
       .cell:focus-visible,
@@ -232,7 +232,8 @@
         pointer-events: none;
         z-index: 2;
       }
-      #mainBorder { border-right: 5px solid #263747; }
+      #mainBorder { display: none; }
+      #specialBorder { border: 1px solid #263747; border-radius: 4px; }
       /* Show a high-contrast final-score overlay only when the game is locked. */
       .final-score-banner {
         position: absolute;
@@ -376,7 +377,106 @@
         -webkit-text-fill-color: #000 !important;
       }
     /* Future Scratch cells stay visible with the same light border as the active cell. */
-.cell.scratch-cell.future-scratch{filter:none!important;opacity:1!important;border:2px solid #0005}
+.cell.scratch-cell.future-scratch{opacity:1!important;border:2px solid #0005}
+    /* Brighten enabled score and Scratch cells by 50%.
+       Disabled cells display at 75% of the new brightness (1.125x original).
+       Keep the Scratch cell borders identical in either state. */
+    #grid .cell:not(:disabled) { filter: brightness(1.5); opacity: 1; }
+    #grid .cell:disabled { filter: brightness(1.125); opacity: 1; }
+
+    /* Available cells have a prominent black outline. */
+    #grid .cell:not(:disabled) { border: 4px solid #000; }
+    /* Marked but disabled cells keep a thick, color-matched darker outline. */
+    #grid .cell.marked:disabled.red { border: 4px solid #a74449; }
+    #grid .cell.marked:disabled.yellow { border: 4px solid #aa9436; }
+    #grid .cell.marked:disabled.green { border: 4px solid #43875a; }
+    #grid .cell.marked:disabled.blue { border: 4px solid #4881a6; }
+    #grid .cell.marked:disabled.scratch-cell { border: 4px solid #abb0b7; }
+
+    /* Match each X stroke to its cell's thick border. */
+    #grid .cell.marked:disabled.red::before,
+    #grid .cell.marked:disabled.red::after { background: #a74449; }
+    #grid .cell.marked:disabled.yellow::before,
+    #grid .cell.marked:disabled.yellow::after { background: #aa9436; }
+    #grid .cell.marked:disabled.green::before,
+    #grid .cell.marked:disabled.green::after { background: #43875a; }
+    #grid .cell.marked:disabled.blue::before,
+    #grid .cell.marked:disabled.blue::after { background: #4881a6; }
+    #grid .cell.marked:disabled.scratch-cell::before,
+    #grid .cell.marked:disabled.scratch-cell::after { background: #abb0b7; }
+    #grid .cell.marked:not(:disabled)::before,
+    #grid .cell.marked:not(:disabled)::after { background: #000; }
+
+    /* Final border rules: only enabled cells have thick black borders. */
+    #grid .cell:disabled,
+    #grid .cell.marked:disabled { border: 2px solid #0005; }
+    #grid .cell:not(:disabled) { border: 4px solid #000; }
+    /* Restore every X stroke to solid black. */
+    #grid .cell.marked::before,
+    #grid .cell.marked::after { background: #000; }
+
+    /* Final cell states: black X, thin color-matched disabled border,
+       and thick black enabled border. */
+    #grid .cell.marked::before,
+    #grid .cell.marked::after { background-color: #000; }
+    #grid .cell:disabled { border: 2px solid #808080; }
+    #grid .cell.red:disabled { border-color: #a74449; }
+    #grid .cell.yellow:disabled { border-color: #aa9436; }
+    #grid .cell.green:disabled { border-color: #43875a; }
+    #grid .cell.blue:disabled { border-color: #4881a6; }
+    #grid .cell.scratch-cell:disabled { border-color: #abb0b7; }
+    #grid .cell:not(:disabled) { border: 4px solid #000; }
+
+    /* Disabled borders are always thin black, regardless of cell color. */
+    #grid .cell:disabled,
+    #grid .cell.red:disabled,
+    #grid .cell.yellow:disabled,
+    #grid .cell.green:disabled,
+    #grid .cell.blue:disabled,
+    #grid .cell.scratch-cell:disabled,
+    #grid .cell.marked:disabled { border: 2px solid #000 !important; }
+
+    /* Locked X marks stay black regardless of their row color. */
+    #grid .cell.locked.marked::before,
+    #grid .cell.locked.marked::after,
+    #grid .cell.marked:disabled::before,
+    #grid .cell.marked:disabled::after {
+      background: #000 !important;
+    }
+
+    /* Locked cells have no border; available cells retain their black outline. */
+    #grid .cell.locked,
+    #grid .cell.locked:disabled,
+    #grid .cell.locked.marked:disabled { border: 0 !important; }
+
+    /* Locked number and Scratch cells use regular-weight text. */
+    #grid .cell.locked { font-weight: 400 !important; }
+
+    /* Locked cells retain the same background brightness as available cells. */
+    #grid .cell.locked,
+    #grid .cell:disabled { filter: brightness(1.5) !important; opacity: 1 !important; }
+
+    /* Darken both locked and unlocked cells by 50% from the prior 1.5 brightness. */
+    #grid .cell,
+    #grid .cell.locked,
+    #grid .cell:disabled,
+    #grid .cell:not(:disabled) { filter: brightness(0.75) !important; opacity: 1 !important; }
+
+    /* Bold text and 25% lighter cell backgrounds than the prior 0.75 level. */
+    #grid .cell,
+    #grid .cell.locked,
+    #grid .cell:disabled,
+    #grid .cell:not(:disabled) {
+      font-weight: 800 !important;
+      filter: brightness(0.9375) !important;
+      opacity: 1 !important;
+    }
+    /* Enabled outlines are half the brightness of each underlying cell color. */
+    #grid .cell.red:not(:disabled) { border: 4px solid #762f34; }
+    #grid .cell.yellow:not(:disabled) { border: 4px solid #7b6d27; }
+    #grid .cell.green:not(:disabled) { border: 4px solid #305f3d; }
+    #grid .cell.blue:not(:disabled) { border: 4px solid #345c76; }
+    #grid .cell.scratch-cell:not(:disabled) { border: 4px solid #797a7b; }
 </style>
   </head>
   <body>

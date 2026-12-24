@@ -67,12 +67,24 @@ main{max-width:1180px;padding:clamp(10px,2vw,20px)}
 .playersTable .playerNameWrap input{width:var(--player-input-width,170px);max-width:none}
 /* Version information beneath Round History. */
 .versionFooter{font-size:12px;opacity:.8;margin:12px 0;text-align:left}
-</style></head><body><div id="winBanner" role="status" aria-live="assertive" hidden></div><main><div class="gameLayout"><section class="leftPanel"><div class="row topControls"><a class="toolbarIcon homeIcon" href="index.html" aria-label="Home" title="Home"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 23 24 7l19 16M11 21v21h26V21M20 42V29h8v13" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg></a><button class="toolbarIcon newGameIcon" id="new" aria-label="New Game" title="New Game"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38 15A17 17 0 1 0 41 27M37 5v13H24" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button></div><div id="playerScroll" class="playerScroll" tabindex="0" aria-label="Scrollable players list"><table id="players" class="playersTable" aria-label="Players and remaining points"><tbody id="playerRows"></tbody></table></div><label class="historyToggle"><input id="showHistory" type="checkbox"> Round History</label></section><section class="rightPanel"><svg id="board" viewBox="-225 -225 450 450" aria-label="Tap dartboard to score" role="img"><circle r="217" fill="#252525"/><circle r="204" fill="#111"/><g id="sectors"></g><circle r="42" fill="#168657" stroke="#ddd"/><circle r="18" fill="#cc3434" stroke="#ddd"/><g id="labels" pointer-events="none"></g><circle id="marker" r="5" fill="#ffdf35" stroke="#111" stroke-width="1.5" visibility="hidden" pointer-events="none"/><text id="dartOverlay" x="0" y="0" text-anchor="middle" dominant-baseline="middle" font-size="160" font-weight="900" fill="#fff" stroke="#111" stroke-width="2" paint-order="stroke" opacity="0" pointer-events="none" aria-hidden="true"></text></svg><div id="liveSuggestion" aria-live="polite">Suggestion: None</div></section></div><div class="historyWrap" id="historyContainer" hidden><table id="historyTable" aria-label="Round history"><thead id="historyHead"></thead><tbody id="historyBody"></tbody></table></div><div class="versionFooter">Version: 1.0 | Last Updated: December 23, 2026</div></main><script>
-(()=>{'use strict';const $=s=>document.querySelector(s),ns='http://www.w3.org/2000/svg',numbers=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];let players=[],current=0,darts=[],start=501,history=[],log=[],won=false,roundNumber=1,rounds=[],gameStarted=false;function pt(r,a){let t=a*Math.PI/180;return [r*Math.sin(t),-r*Math.cos(t)]}function path(ri,ro,a,b){let p=pt(ro,a),q=pt(ro,b),u=pt(ri,b),v=pt(ri,a);return `M${p} A${ro} ${ro} 0 0 1 ${q} L${u} A${ri} ${ri} 0 0 0 ${v} Z`}function el(tag,attrs,parent){let e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));parent.append(e);return e}for(let i=0;i<20;i++){let a=i*18-9,b=a+18;for(let [ri,ro,ring] of [[42,91,'single'],[91,121,'triple'],[121,156,'single'],[156,186,'double']]){let red=i%2===0,color=ring==='single'?(red?'#e9dcc0':'#202322'):(red?'#c83236':'#178657');el('path',{d:path(ri,ro,a,b),fill:color,stroke:'#999','stroke-width':'.7'},$('#sectors'))}let p=pt(197,i*18),t=el('text',{x:p[0],y:p[1]+5,'text-anchor':'middle',fill:'white','font-size':15,'font-weight':'bold'},$('#labels'));t.textContent=numbers[i]}
+/* Pre-game settings */
+.settingsIcon{background:#315d82;color:white;border-color:#315d82;margin-left:6px}
+.settingsIcon:disabled{opacity:.4;cursor:not-allowed}
+#settingsDialog{width:min(92vw,600px);box-sizing:border-box}
+#settingsDialog h2{margin:0 0 14px}
+#settingsDialog label{display:block;font-weight:700;margin:14px 0 6px}
+#settingsDialog select{display:block;width:100%;font-size:16px;min-height:48px;box-sizing:border-box}
+.settingsActions{display:flex;justify-content:flex-end;gap:12px;margin-top:22px}
+.settingsActions button{min-height:46px;min-width:84px}
+.rulePair{display:flex;align-items:center;gap:10px}.rulePair select{flex:1;min-width:0;width:auto!important}.rulePair span{font-size:23px;font-weight:700}.ruleHelp{font-size:12px;color:#777;margin-top:8px;line-height:1.4}</style></head><body><div id="winBanner" role="status" aria-live="assertive" hidden></div><dialog id="settingsDialog" aria-labelledby="settingsTitle"><h2 id="settingsTitle">Settings</h2>
+<label for="gameType">Game Type</label><select id="gameType"><option value="301">301 Darts (count down from 301)</option><option value="501" selected>501 Darts (count down from 501)</option></select>
+<label for="ruleIn">Ruleset</label><div class="rulePair"><select id="ruleIn" aria-label="Starting rule"><option value="straight">Straight In</option><option value="double">Double In</option><option value="master">Master In</option></select><span aria-hidden="true">/</span><select id="ruleOut" aria-label="Finishing rule"><option value="straight">Straight Out</option><option value="double" selected>Double Out</option><option value="master">Master Out</option></select></div><div class="ruleHelp"><strong>Straight</strong>=any dart value / <strong>Double</strong>=inner ring or center bull / <strong>Master</strong>=inner ring, outer ring or center bull</div><div class="settingsActions"><button id="settingsCancel" type="button">Cancel</button><button id="settingsOK" type="button" class="primary">OK</button></div></dialog>
+<main><div class="gameLayout"><section class="leftPanel"><div class="row topControls"><a class="toolbarIcon homeIcon" href="index.html" aria-label="Home" title="Home"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 23 24 7l19 16M11 21v21h26V21M20 42V29h8v13" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></svg></a><button class="toolbarIcon newGameIcon" id="new" aria-label="New Game" title="New Game"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38 15A17 17 0 1 0 41 27M37 5v13H24" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button><button id="settingsBtn" class="toolbarIcon settingsIcon" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20 4h8l2 6 5 2 6-3 5 7-4 5v6l4 5-5 7-6-3-5 2-2 6h-8l-2-6-5-2-6 3-5-7 4-5v-6l-4-5 5-7 6 3 5-2z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="24" r="7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button></div><div id="playerScroll" class="playerScroll" tabindex="0" aria-label="Scrollable players list"><table id="players" class="playersTable" aria-label="Players and remaining points"><tbody id="playerRows"></tbody></table></div><label class="historyToggle"><input id="showHistory" type="checkbox"> Round History</label></section><section class="rightPanel"><svg id="board" viewBox="-225 -225 450 450" aria-label="Tap dartboard to score" role="img"><circle r="217" fill="#252525"/><circle r="204" fill="#111"/><g id="sectors"></g><circle r="42" fill="#168657" stroke="#ddd"/><circle r="18" fill="#cc3434" stroke="#ddd"/><g id="labels" pointer-events="none"></g><circle id="marker" r="5" fill="#ffdf35" stroke="#111" stroke-width="1.5" visibility="hidden" pointer-events="none"/><text id="dartOverlay" x="0" y="0" text-anchor="middle" dominant-baseline="middle" font-size="160" font-weight="900" fill="#fff" stroke="#111" stroke-width="2" paint-order="stroke" opacity="0" pointer-events="none" aria-hidden="true"></text></svg><div id="liveSuggestion" aria-live="polite">Suggestion: None</div></section></div><div class="historyWrap" id="historyContainer" hidden><table id="historyTable" aria-label="Round history"><thead id="historyHead"></thead><tbody id="historyBody"></tbody></table></div><div class="versionFooter">Version: 1.0 | Last Updated: December 23, 2026</div></main><script>
+(()=>{'use strict';const $=s=>document.querySelector(s),ns='http://www.w3.org/2000/svg',numbers=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];let players=[],current=0,darts=[],start=501,history=[],log=[],won=false,roundNumber=1,rounds=[],gameStarted=false,gameType=501,ruleset='doubleOut',startOpened=true;function pt(r,a){let t=a*Math.PI/180;return [r*Math.sin(t),-r*Math.cos(t)]}function path(ri,ro,a,b){let p=pt(ro,a),q=pt(ro,b),u=pt(ri,b),v=pt(ri,a);return `M${p} A${ro} ${ro} 0 0 1 ${q} L${u} A${ri} ${ri} 0 0 0 ${v} Z`}function el(tag,attrs,parent){let e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));parent.append(e);return e}for(let i=0;i<20;i++){let a=i*18-9,b=a+18;for(let [ri,ro,ring] of [[42,91,'single'],[91,121,'triple'],[121,156,'single'],[156,186,'double']]){let red=i%2===0,color=ring==='single'?(red?'#e9dcc0':'#202322'):(red?'#c83236':'#178657');el('path',{d:path(ri,ro,a,b),fill:color,stroke:'#999','stroke-width':'.7'},$('#sectors'))}let p=pt(197,i*18),t=el('text',{x:p[0],y:p[1]+5,'text-anchor':'middle',fill:'white','font-size':15,'font-weight':'bold'},$('#labels'));t.textContent=numbers[i]}
 const STORAGE_KEY='Darts501.game.v1';
-  function snapshot(){return JSON.stringify({players,current,darts,start,log,won,roundNumber,rounds,gameStarted})}
+  function snapshot(){return JSON.stringify({players,current,darts,start,log,won,roundNumber,rounds,gameStarted,gameType,ruleset,startOpened})}
   function persistGame(){
-   try{localStorage.setItem(STORAGE_KEY,JSON.stringify({players,current,darts,start,history,log,won,roundNumber,rounds,gameStarted,showHistory:$('#showHistory').checked}));}
+   try{localStorage.setItem(STORAGE_KEY,JSON.stringify({players,current,darts,start,history,log,won,roundNumber,rounds,gameStarted,gameType,ruleset,startOpened,showHistory:$('#showHistory').checked}));}
    catch(error){console.warn('Unable to save darts game:',error)}
   }
   function loadSavedGame(){
@@ -85,6 +97,10 @@ const STORAGE_KEY='Darts501.game.v1';
         Number.isInteger(saved.current)&&saved.current>=0&&saved.current<saved.players.length&&
         Array.isArray(saved.darts)&&Array.isArray(saved.rounds)&&Array.isArray(saved.history)){
       ({players,current,darts,start,history,log,won,roundNumber,rounds,gameStarted}=saved);
+      gameType=Number(saved.gameType)===301?301:501;
+      ruleset=['straight','doubleOut','masterOut','doubleInOut','doubleInMaster','masterInMaster'].includes(saved.ruleset)?saved.ruleset:'doubleOut';
+      players.forEach(p=>{if(typeof p.opened!=='boolean')p.opened=!requiresOpening()});
+      startOpened=typeof saved.startOpened==='boolean'?saved.startOpened:players[current].opened;
       log=Array.isArray(log)?log:[];
       won=Boolean(won);gameStarted=Boolean(gameStarted);roundNumber=Number.isInteger(roundNumber)&&roundNumber>0?roundNumber:1;
       $('#showHistory').checked=Boolean(saved.showHistory);
@@ -97,6 +113,7 @@ const STORAGE_KEY='Darts501.game.v1';
   }
   function save(){history.push(snapshot())}function render(message){
  const banner=$('#winBanner');banner.hidden=!won;if(won)banner.textContent=players[current].name+' Wins in '+roundNumber+' Rounds!';
+ $('#settingsBtn').disabled=gameStarted;
  updateSuggestion();
  const body=$('#playerRows');body.replaceChildren();
  // Measure the widest player name using the input's actual font.
@@ -172,7 +189,7 @@ const STORAGE_KEY='Darts501.game.v1';
   else if(rowRect.bottom>boxRect.bottom)box.scrollTop+=rowRect.bottom-boxRect.bottom;
  });
 }
-function addPlayer(){if(gameStarted||players.length>=10)return;players.push({name:'Player '+(players.length+1),score:501,lastDarts:[]});render();const inputs=$$('#playerRows input');const last=inputs[inputs.length-1];if(last){last.focus();last.select()}}
+function addPlayer(){if(gameStarted||players.length>=10)return;players.push({name:'Player '+(players.length+1),score:gameType,lastDarts:[],opened:!requiresOpening()});render();const inputs=$$('#playerRows input');const last=inputs[inputs.length-1];if(last){last.focus();last.select()}}
 function $$(selector){return [...document.querySelectorAll(selector)]}
 function endTurn(){if(won)return;gameStarted=true;save();if(darts.length)log.push(players[current].name+': '+darts.join(', ')+' · '+players[current].score+' left');advance();render('Turn ended')}
 /* Keep each player's completed turn in its numbered round. */
@@ -226,7 +243,7 @@ function advance(bust=false){
   current=(current+1)%players.length;
     if(current===0)roundNumber++;
   players[current].lastDarts=[];
-  start=players[current].score;
+  start=players[current].score;startOpened=players[current].opened;
 }let dartOverlayTimer=null;
 function showDartOverlay(label,bust,x,y){
  const el=$('#dartOverlay');
@@ -253,9 +270,66 @@ function showDartOverlay(label,bust,x,y){
  clearTimeout(dartOverlayTimer);
  dartOverlayTimer=setTimeout(()=>el.setAttribute('opacity','0'),1100);
 }
-function throwDart(score,label,isDouble,x,y){if(won)return;gameStarted=true;save();let p=players[current],who=p.name;p.score-=score;darts.push(label+' ('+score+')');let bust=p.score<0||p.score===1||(p.score===0&&!isDouble),msg=label+' = '+score;showDartOverlay(label,bust,x,y);if(bust){p.score=start;log.push(who+': '+darts.join(', ')+' · BUST (restored to '+start+')');advance(true);msg+=' · BUST!'}else if(p.score===0){won=true;recordTurn(current,p.score,darts);log.push(who+': '+darts.join(', ')+' · CHECKOUT!');msg+=' · CHECKOUT!'}else if(darts.length===3){log.push(who+': '+darts.join(', ')+' · '+p.score+' left');advance()}let mark=$('#marker');mark.setAttribute('cx',x);mark.setAttribute('cy',y);mark.setAttribute('visibility','visible');render(msg)}$('#board').addEventListener('click',e=>{if(won)return;let svg=$('#board'),point=svg.createSVGPoint();point.x=e.clientX;point.y=e.clientY;let ctm=svg.getScreenCTM();if(!ctm)return;let p=point.matrixTransform(ctm.inverse()),x=p.x,y=p.y,r=Math.hypot(x,y);if(r>217)return;let angle=(Math.atan2(x,-y)*180/Math.PI+360)%360,n=numbers[Math.floor((angle+9)/18)%20],score=0,label='Miss',dbl=false;if(r<=18){score=50;label='Inner bull';dbl=true}else if(r<=42){score=25;label='Outer bull'}else if(r<186){let ring=r>=156?'Double':r>=121?'Single':r>=91?'Triple':'Single',mult=ring==='Double'?2:ring==='Triple'?3:1;score=n*mult;label=ring+' '+n;dbl=mult===2}throwDart(score,label,dbl,x,y)});
-function reset(){let count=players.length||2,names=players.map(p=>p.name);players=Array.from({length:count},(_,i)=>({name:names[i]||'Player '+(i+1),score:501,lastDarts:[]}));current=0;darts=[];start=501;history=[];log=[];won=false;roundNumber=1;rounds=[];gameStarted=false;$('#marker').setAttribute('visibility','hidden');clearTimeout(dartOverlayTimer);$('#dartOverlay').setAttribute('opacity','0');render('New game started')}$('#new').addEventListener('click',()=>{if(window.confirm('Start New Game?'))reset()});function undoLastAction(){if(!history.length)return;let saved=JSON.parse(history.pop());({players,current,darts,start,log,won}=saved);gameStarted=Boolean(saved.gameStarted);roundNumber=saved.roundNumber||1;rounds=saved.rounds||[];$('#marker').setAttribute('visibility','hidden');render('Last action undone')}
-const options=[];for(let n=1;n<=20;n++)options.push({name:'S'+n,value:n,type:'S'},{name:'D'+n,value:2*n,type:'D'},{name:'T'+n,value:3*n,type:'T'});options.push({name:'25',value:25,type:'S'},{name:'Bull',value:50,type:'D'});const finishes=options.filter(o=>o.type==='D');function rank(o){return o.type==='T'?0:o.type==='S'?1:2}function checkout(score,left){if(score<2||score>170||left<1)return null;let candidates=[];for(let d of finishes){if(d.value===score)candidates.push([d]);if(left>=2)for(let a of options){if(a.value+d.value===score)candidates.push([a,d]);if(left>=3)for(let b of options)if(a.value+b.value+d.value===score)candidates.push([a,b,d])}}candidates.sort((a,b)=>a.length-b.length||rank(a[0])-rank(b[0])||b[0].value-a[0].value||a.map(x=>x.name).join('').localeCompare(b.map(x=>x.name).join('')));return candidates[0]||null}function updateSuggestion(){const el=$('#liveSuggestion');if(!el||!players.length)return;const route=won?null:checkout(players[current].score,3-darts.length);el.textContent='Suggestion: '+(route?route.map(o=>o.name).join(' → '):'None')}function showCheckout(){let p=players[current],score=p.score,left=3-darts.length,body=$('#suggestion');body.replaceChildren();let intro=document.createElement('p');intro.textContent=p.name+' · '+score+' remaining · '+left+' dart'+(left===1?'':'s')+' left this turn';body.append(intro);let route=checkout(score,left),box=document.createElement('div');if(won)box.textContent='Game finished! Start a new game to play again.';else if(route){let title=document.createElement('strong');title.textContent='Suggested checkout';let steps=document.createElement('div');steps.className='route';steps.textContent=route.map(o=>o.name).join(' → ');let detail=document.createElement('div');detail.textContent=route.map(o=>o.value).join(' + ')+' = '+score+' points';box.append(title,steps,detail)}else if(score>170)box.textContent='No checkout available this turn. Aim to reduce your score and leave an even double finish, ideally 40 (D20) or 32 (D16).';else box.textContent='No exact double-out checkout available with '+left+' dart(s). Set up a finish for the next turn.';body.append(box);let note=document.createElement('p');note.className='small';note.textContent='S = Single · D = Double · T = Triple · Bull = 50. Suggestions prioritize fewer darts, then higher opening scores. They are not guaranteed easiest throws.';body.append(note);$('#dialog').showModal()}$('#showHistory').addEventListener('change',e=>{$('#historyContainer').hidden=!e.target.checked;persistGame()});loadSavedGame()})();
+/* Opening and finishing requirements for all six rulesets. */
+function inRule(){return ({straight:'straight',doubleOut:'straight',masterOut:'straight',doubleInOut:'double',doubleInMaster:'double',masterInMaster:'master'})[ruleset]||ruleset.split('_')[0]} function outRule(){return ({straight:'straight',doubleOut:'double',masterOut:'master',doubleInOut:'double',doubleInMaster:'master',masterInMaster:'master'})[ruleset]||ruleset.split('_')[1]} function requiresOpening(){return inRule()!=='straight'}
+function validOpening(dbl,triple){return !requiresOpening()||dbl||(inRule()==='master'&&triple)}
+function validFinish(dbl,triple){return outRule()==='straight'||dbl||(outRule()==='master'&&triple)}
+function throwDart(score,label,isDouble,x,y){
+ if(won)return;
+ save();gameStarted=true;
+ const p=players[current],who=p.name,isTriple=label.startsWith('Triple ');
+ const counts=p.opened||validOpening(isDouble,isTriple);
+ if(counts){p.opened=true;p.score-=score}
+ darts.push(counts?label+' ('+score+')':'Miss (0)');
+ const bust=p.score<0||(p.score===1&&ruleset!=='straight')||(p.score===0&&!validFinish(isDouble,isTriple));
+ let msg=counts?label+' = '+score:'Miss';showDartOverlay(counts?label:'Miss',bust,x,y);
+ if(bust){p.score=start;p.opened=startOpened;log.push(who+': '+darts.join(', ')+' · BUST (restored to '+start+')');advance(true);msg+=' · BUST!'}
+ else if(p.score===0){won=true;recordTurn(current,p.score,darts);log.push(who+': '+darts.join(', ')+' · CHECKOUT!');msg+=' · CHECKOUT!'}
+ else if(darts.length===3){log.push(who+': '+darts.join(', ')+' · '+p.score+' left');advance()}
+ const mark=$('#marker');mark.setAttribute('cx',x);mark.setAttribute('cy',y);mark.setAttribute('visibility','visible');render(msg);
+}
+$('#board').addEventListener('click',e=>{if(won)return;let svg=$('#board'),point=svg.createSVGPoint();point.x=e.clientX;point.y=e.clientY;let ctm=svg.getScreenCTM();if(!ctm)return;let p=point.matrixTransform(ctm.inverse()),x=p.x,y=p.y,r=Math.hypot(x,y);if(r>217)return;let angle=(Math.atan2(x,-y)*180/Math.PI+360)%360,n=numbers[Math.floor((angle+9)/18)%20],score=0,label='Miss',dbl=false;if(r<=18){score=50;label='Inner bull';dbl=true}else if(r<=42){score=25;label='Outer bull'}else if(r<186){let ring=r>=156?'Double':r>=121?'Single':r>=91?'Triple':'Single',mult=ring==='Double'?2:ring==='Triple'?3:1;score=n*mult;label=ring+' '+n;dbl=mult===2}throwDart(score,label,dbl,x,y)});
+function reset(){
+ const count=players.length||2,names=players.map(p=>p.name);
+ players=Array.from({length:count},(_,i)=>({name:names[i]||'Player '+(i+1),score:gameType,lastDarts:[],opened:!requiresOpening()}));
+ current=0;darts=[];start=gameType;startOpened=players[0].opened;history=[];log=[];won=false;roundNumber=1;rounds=[];gameStarted=false;
+ $('#marker').setAttribute('visibility','hidden');clearTimeout(dartOverlayTimer);$('#dartOverlay').setAttribute('opacity','0');render('New game started');
+}
+$('#new').addEventListener('click',()=>{if(window.confirm('Start New Game?'))reset()});function undoLastAction(){if(!history.length)return;let saved=JSON.parse(history.pop());({players,current,darts,start,log,won}=saved);gameStarted=Boolean(saved.gameStarted);gameType=Number(saved.gameType)===301?301:501;ruleset=saved.ruleset||'doubleOut';startOpened=typeof saved.startOpened==='boolean'?saved.startOpened:players[current].opened;roundNumber=saved.roundNumber||1;rounds=saved.rounds||[];$('#marker').setAttribute('visibility','hidden');render('Last action undone')}
+const options=[];
+for(let n=1;n<=20;n++)options.push({name:'S'+n,value:n,type:'S'},{name:'D'+n,value:2*n,type:'D'},{name:'T'+n,value:3*n,type:'T'});
+options.push({name:'25',value:25,type:'S'},{name:'Bull',value:50,type:'D'});
+function rank(o){return o.type==='T'?0:o.type==='S'?1:2}
+function validOpeningOption(o){return o.type==='D'||(inRule()==='master'&&o.type==='T')}
+function validFinishOption(o){return outRule()==='straight'||o.type==='D'||(outRule()==='master'&&o.type==='T')}
+function checkout(score,left,opened=true){
+ if(score<1||left<1)return null;
+ const ends=options.filter(validFinishOption);
+ const first=requiresOpening()&&!opened?options.filter(validOpeningOption):options;
+ const candidates=[];
+ for(const a of first){
+  if(ends.includes(a)&&a.value===score)candidates.push([a]);
+  if(left>=2)for(const b of options){
+   if(ends.includes(b)&&a.value+b.value===score)candidates.push([a,b]);
+   if(left>=3)for(const c of ends)if(a.value+b.value+c.value===score)candidates.push([a,b,c]);
+  }
+ }
+ candidates.sort((a,b)=>a.length-b.length||rank(a[0])-rank(b[0])||b[0].value-a[0].value);
+ return candidates[0]||null;
+}
+function updateSuggestion(){const el=$('#liveSuggestion');if(!el||!players.length)return;const route=won?null:checkout(players[current].score,3-darts.length,players[current].opened);el.textContent=requiresOpening()&&!players[current].opened?(inRule()==='master'?'Suggestion: T20 (or any Double, Triple or Center Bull)':'Suggestion: D20 (or any Double)'):'Suggestion: '+(route?route.map(o=>o.name).join(' → '):'None')}function showCheckout(){let p=players[current],score=p.score,left=3-darts.length,body=$('#suggestion');body.replaceChildren();let intro=document.createElement('p');intro.textContent=p.name+' · '+score+' remaining · '+left+' dart'+(left===1?'':'s')+' left this turn';body.append(intro);let route=checkout(score,left,p.opened),box=document.createElement('div');if(won)box.textContent='Game finished! Start a new game to play again.';else if(route){let title=document.createElement('strong');title.textContent='Suggested checkout';let steps=document.createElement('div');steps.className='route';steps.textContent=route.map(o=>o.name).join(' → ');let detail=document.createElement('div');detail.textContent=route.map(o=>o.value).join(' + ')+' = '+score+' points';box.append(title,steps,detail)}else if(score>170)box.textContent='No checkout available this turn. Aim to reduce your score and leave an even double finish, ideally 40 (D20) or 32 (D16).';else box.textContent='No exact double-out checkout available with '+left+' dart(s). Set up a finish for the next turn.';body.append(box);let note=document.createElement('p');note.className='small';note.textContent='S = Single · D = Double · T = Triple · Bull = 50. Suggestions prioritize fewer darts, then higher opening scores. They are not guaranteed easiest throws.';body.append(note);$('#dialog').showModal()}$('#settingsBtn').addEventListener('click',()=>{
+ if(gameStarted)return;
+ $('#gameType').value=String(gameType);$('#ruleIn').value=inRule();$('#ruleOut').value=outRule();
+ $('#settingsDialog').showModal();
+});
+$('#settingsCancel').addEventListener('click',()=>$('#settingsDialog').close());
+$('#settingsOK').addEventListener('click',()=>{
+ if(gameStarted){$('#settingsDialog').close();return}
+ const type=Number($('#gameType').value),rule=$('#ruleIn').value+'_'+$('#ruleOut').value;
+ if(![301,501].includes(type)||!['straight','double','master'].includes(rule.split('_')[0])||!['straight','double','master'].includes(rule.split('_')[1]))return;
+ gameType=type;ruleset=rule;$('#settingsDialog').close();reset();
+});
+$('#showHistory').addEventListener('change',e=>{$('#historyContainer').hidden=!e.target.checked;persistGame()});loadSavedGame()})();
 
 /* Keep the player list aligned with the bottom of the dartboard suggestion. */
 (function(){
