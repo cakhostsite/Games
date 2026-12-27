@@ -234,6 +234,19 @@
       }
       #mainBorder { display: none; }
       #specialBorder { border: 1px solid #263747; border-radius: 4px; }
+      /* Darken only locked cell backgrounds by 25%, preserving text and X marks. */
+      #grid .cell.locked {
+        background-image: linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.25));
+      }
+      /* A closed padlock strikes through all eleven numbered cells in its row. */
+      .closed-row-line {
+        position: absolute;
+        height: 3px;
+        background: #000;
+        pointer-events: none;
+        z-index: 3;
+        display: none;
+      }
       /* Show a high-contrast final-score overlay only when the game is locked. */
       .final-score-banner {
         position: absolute;
@@ -529,7 +542,7 @@
         </div>
       </div>
       <footer class="version-info">
-        Version: 1.5 | Last Updated: December 23, 2026
+        Version 1.6 | Last Updated: December 27, 2026
       </footer>
     </main>
     <script>
@@ -1025,6 +1038,30 @@
           picker.title = picker.disabled
             ? "Remove all marks or start a new game to change template"
             : "";
+          positionClosedRowLines();
+        }
+        // Visual only: padlock X controls a continuous strike-through across
+        // the eleven numbered cells, without changing any scoring or lock rules.
+        function positionClosedRowLines() {
+          const surface = document.querySelector(".grid-surface");
+          const base = surface.getBoundingClientRect();
+          gameRows().forEach((tr, ri) => {
+            let line = surface.querySelector(`[data-closed-row="${ri}"]`);
+            if (!line) {
+              line = document.createElement("div");
+              line.className = "closed-row-line";
+              line.dataset.closedRow = String(ri);
+              line.setAttribute("aria-hidden", "true");
+              surface.appendChild(line);
+            }
+            line.style.display = state.rows[ri][11] ? "block" : "none";
+            if (!state.rows[ri][11]) return;
+            const first = tr.cells[0].querySelector(".cell").getBoundingClientRect();
+            const last = tr.cells[10].querySelector(".cell").getBoundingClientRect();
+            line.style.left = first.left - base.left + "px";
+            line.style.top = (first.top + first.bottom) / 2 - base.top - 1.5 + "px";
+            line.style.width = last.right - first.left + "px";
+          });
         }
         // Position both outline borders and the final overlay over rows 1-4.
         // Stays accurate when the page width changes or the iPad rotates.
@@ -1051,6 +1088,7 @@
           const last = rows[3].cells[11].getBoundingClientRect();
           banner.style.left = (first.left + last.right) / 2 - base.left + "px";
           banner.style.top = (first.top + last.bottom) / 2 - base.top + "px";
+          positionClosedRowLines();
         }
         // Rebuild the grid whenever a new game starts or a template changes.
         function render() {
