@@ -48,7 +48,7 @@
   .middle { background:#fef9c3 !important; }
   .loserTie { background:#fee2e2 !important; }
   .loser { background:#fee2e2 !important; }
-  .deletePlayer { color:#c00000!important;-webkit-text-fill-color:#c00000!important;cursor:pointer;margin-left:8px;font-weight:bold;display:inline-block; }
+  .deletePlayer { color:#c00000!important;-webkit-text-fill-color:#c00000!important;cursor:pointer;margin-right:8px;font-weight:bold;display:inline-block; }
   td.stickyPlayer { white-space:nowrap; }
   .tableWrap { -webkit-overflow-scrolling:touch; }
   .roundButton { touch-action:manipulation; }
@@ -219,7 +219,7 @@ function renderPlayers(){
   let html="";
   data.players.forEach((player,playerIndex)=>{
     html+=`<tr class="${playerIndex===data.activePlayerIndex?'activePlayerRow':''}">
-      <td class="stickyPlayer"><input class="playerName" value="${escapeHtml(player)}" onclick="this.select()" onfocus="this.select()" onchange="updatePlayerName(${playerIndex},this.value)"><span class="deletePlayer" onclick="deletePlayer(${playerIndex})">✖</span></td>
+      <td class="stickyPlayer"><span class="deletePlayer" onclick="deletePlayer(${playerIndex})">✖</span><input class="playerName" value="${escapeHtml(player)}" onclick="this.select()" onfocus="this.select()" onchange="updatePlayerName(${playerIndex},this.value)"></td>
       <td class="stickyAdjust adjustCell"><button class="roundButton minusButton" onclick="adjustCurrentRound(${playerIndex},-1)">−</button><button class="roundButton plusButton" onclick="adjustCurrentRound(${playerIndex},1)">+</button></td>
       <td id="total_${playerIndex}" class="stickyTotal">0</td>`;
     data.hands.forEach((hand,handIndex)=>{
